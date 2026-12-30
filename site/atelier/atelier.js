@@ -18,6 +18,7 @@ const nav = [
   ['commandes', 'scissors', 'Commandes'], ['creations', 'hanger', 'Créations']
 ]
 const icons = {
+  trash:'M4 6H20M9 6V3H15V6M6 6 7 21H17L18 6M10 10V17M14 10V17',
   home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   inbox:'M3 13 6 4H18L21 13V20H3ZM3 13H8L10 16H14L16 13H21',
   people:'M2 21V19Q2 14 9 14T16 19V21M13 7A4 4 0 1 1 5 7A4 4 0 1 1 13 7M17 4C21 5 21 10 17 11M19 15Q22 16 22 20',
@@ -407,6 +408,7 @@ function creations(c) {
         ${c.category==='À vérifier'?'<p class="hint">Confirmez l’origine et les autorisations de ce visuel, puis choisissez sa catégorie avant toute publication.</p>':''}
         <div class="actions">${c.published?button('toggle','Masquer sur le site','lock',c.id):
           (c.category==='À vérifier' || !cover ? button('creation-edit','Compléter la fiche','edit',c.id):button('toggle','Publier sur le site','open',c.id,'btn primary'))}
+        ${button('creation-delete','Supprimer','trash',c.id,'txt')}
         </div>`)}
       ${box('Photos et vidéos',`<p class="muted small">Téléchargez une copie prête à envoyer sur WhatsApp.</p>${previews(c.media,true)}`)}
     </div>
@@ -861,6 +863,13 @@ async function execute(action,id) {
     case 'chat-order': chat(clientFor(o),o); break
     case 'creation-edit': editCreation(piece); break
     case 'studio': await api(`media/${enc(key)}/studio`,{original:index==='1'}); await refresh('',index==='1'?'Photo d’origine remise.':'Fond studio remis.'); break
+    case 'creation-delete':
+      confirmAction('Supprimer ce modèle',`« ${piece.title} » sera retiré du site et de l’atelier${piece.statique?'':', et ses photos seront effacées'}. C’est définitif. Pour le garder sans le montrer, choisissez plutôt « Masquer sur le site ».`,
+        'Supprimer',async()=>{
+          await api(`creations/${enc(piece.id)}/supprimer`,{rev:piece.rev})
+          await refresh('#creations','Modèle supprimé.')
+        })
+      break
     case 'toggle':
       confirmAction(piece.published?'Masquer cette création':'Publier cette création',
         piece.published?'Cette création ne sera plus visible sur le site.':'Tous les visuels de cette fiche seront visibles sur le site. Confirmez que vous avez les autorisations nécessaires.',

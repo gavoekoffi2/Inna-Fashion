@@ -133,12 +133,12 @@ $('[data-partager]').addEventListener('click', async (ev) => { const url = locat
 
 // ---- the workshop decides what is shown: hidden pieces leave, renamed ones follow, new ones join ----
 maison.then((v) => {
-  if (!v?.pieces) return; const la = new Map(v.pieces.map((p) => [p.id, p])), visites = $$('.etape [data-modele]');
+  if (!v?.pieces) return; const la = new Map(v.pieces.map((p) => [p.id, p])), visites = $$('.etape [data-modele]'), modele = lames[0]; // kept as a pattern even once removed
   lames = lames.filter((l) => {
     const p = pieces[l.dataset.i], q = la.get(p.id); if (!q) { l.remove(); if (p.coupe) caches.push(p.coupe); visites.filter((a) => a.dataset.modele === p.id).forEach((a) => a.remove()); $(`.repli[src="/m/coupe/${p.coupe}.webp"]`)?.remove(); return false; }
     const m = q.media.filter((x) => !x.src.startsWith('/m/coupe/')); Object.assign(p, { titre: q.title, desc: q.description, cat: q.category, tags: q.tags }); if (m.length) p.photos = m; $('.nom b', l).textContent = p.titre; $('.nom small', l).textContent = p.cat; l.dataset.cat = [p.cat, ...p.tags].join('|'); $('button', l).setAttribute('aria-label', `${p.titre}, ${p.cat}`); return true;
   });
-  const modele = lames[0], tissus = ['vigne', 'ikat', 'lettres', 'terre', 'broderie', 'triangles', 'feuillage', 'bogolan'];
+  const tissus = ['vigne', 'ikat', 'lettres', 'terre', 'broderie', 'triangles', 'feuillage', 'bogolan'];
   for (const q of v.pieces) if (!q.statique && q.media.length && modele) {
     const n = pieces.push({ id: q.id, titre: q.title, desc: q.description, cat: q.category, tags: q.tags, photos: q.media }) - 1, l = modele.cloneNode(true), c = q.media.find((m) => m.id === q.cover) || q.media[0], i = new Image();
     l.classList.remove('une', 'centre'); l.dataset.i = n; l.dataset.cat = [q.category, ...q.tags].join('|'); i.src = c.thumb; i.alt = ''; i.loading = 'lazy'; i.className = 'plein'; $('.fond', l).replaceChildren(i); $('.nom b', l).textContent = q.title; $('.nom small', l).textContent = q.category; $('button', l).setAttribute('aria-label', `${q.title}, ${q.category}`); $$('.bande', l).forEach((b) => { b.style.backgroundImage = `url(/m/tissus/${tissus[n % 8]}.webp)`; }); brancher(l); zone.append(l); lames.push(l);

@@ -66,6 +66,18 @@ test('film in parts, range requests, restore', async () => {
   await m.va('POST', '/api/clients', { name: 'Gardée', phone: '1' }); await m.va('POST', '/api/backups', {}); const nom = (await m.va('GET', '/api/atelier')).v.backups.find((b) => b.name.includes('main')).name; await m.va('POST', '/api/clients', { name: 'Après', phone: '1' }); assert.equal((await m.va('POST', `/api/backups/${nom}/restore`, { password: MDP })).s, 200); assert.deepEqual((await m.va('GET', '/api/atelier')).v.clients.map((c) => c.name), ['Gardée']);
 });
 
+test('a deleted creation is gone for good with its photos, shared photos and old copies stay sound', async () => {
+  const m = await monde({ env: { STUDIO_URL: 'http://studio/', STUDIO_PAUSE: 0 } }); await m.entrer();
+  const photo = async () => { const f = new FormData(); f.set('file', new Blob([pix]), 'a.jpg'); f.set('thumb', new Blob([pix], { type: 'image/jpeg' }), 'b.jpg'); return { id: (await m.va('POST', '/api/upload', f)).v.id }; };
+  const p = await photo(), q = await photo(), cree = async (title, media) => (await m.va('POST', '/api/creations', { title, category: 'Femme', media, published: true })).v, x = await cree('Partante', [p, q]), y = await cree('Restante', [q]); await m.api.detourer();
+  const restes = async (id) => (await readdir(m.dossier)).filter((n) => n.includes(id)).length, retirer = (id, rev, h) => m.va('POST', `/api/creations/${id}/supprimer`, { rev }, h), pieces = async () => (await m.va('GET', '/api/catalogue')).v.pieces;
+  await m.va('POST', '/api/backups', {}); const copie = (await m.va('GET', '/api/atelier')).v.backups.find((b) => b.name.includes('main')).name; assert.equal(await restes(p.id), 5);
+  assert.equal((await retirer(x.id, 99)).s, 409); assert.equal((await retirer(x.id, x.rev, { 'x-csrf': 'faux' })).s, 403); assert.equal((await retirer(x.id, x.rev)).s, 200); assert.equal((await retirer(x.id, x.rev)).s, 404);
+  assert.equal(await restes(p.id), 0); assert.equal(await restes(q.id), 5); assert.equal((await m.va('GET', `/visuel/${p.id}`)).s, 404); assert.ok(!(await pieces()).some((o) => o.id === x.id)); assert.ok((await pieces()).some((o) => o.id === y.id));
+  assert.equal((await retirer('feuillage', 1)).s, 200); assert.ok(!(await pieces()).some((o) => o.id === 'feuillage'));
+  assert.equal((await m.va('POST', `/api/backups/${copie}/restore`, { password: MDP })).s, 200); const l = await pieces(); assert.deepEqual(l.find((o) => o.id === x.id).media.map((o) => o.id), [q.id]); assert.ok(l.some((o) => o.id === 'feuillage'));
+  m.sortir(); assert.equal((await retirer(y.id, 1)).s, 401);
+});
 test('new photos go through the studio, the original stays one gesture away, a failure changes nothing', async () => {
   const m = await monde({ env: { STUDIO_URL: 'http://studio/', STUDIO_PAUSE: 0 } }); await m.entrer(); const attendre = () => m.api.detourer();
   const envoyer = async (published = true) => { const f = new FormData(); f.set('file', new Blob([pix]), 'a.jpg'); const id = (await m.va('POST', '/api/upload', f)).v.id; assert.equal((await m.va('POST', '/api/creations', { title: 'Neuve', category: 'Femme', media: [{ id }], published })).s, 201); await attendre(); return id; };
