@@ -40,7 +40,7 @@ export const son = {
   async allumer(ouvert) {
     voulu = true;
     try {
-      if (!ctx) preparer(); await ctx.resume(); actif = true; charge ||= charger(); sortie.gain.setTargetAtTime(0.82, ctx.currentTime, 0.7);
+      if (!ctx) preparer(); await ctx.resume(); actif = true; charge ||= charger(); sortie.gain.setTargetAtTime(0.3, ctx.currentTime, 0.7);
       if (ouvert) filtre.frequency.setTargetAtTime(18000, ctx.currentTime, 0.5); await charge;
     } catch { charge = null; }
   },
