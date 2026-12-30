@@ -7,7 +7,7 @@ import { matiere, px, PX, relief, c } from './matiere.js';
 
 // ---------- the land: dunes of sand-coloured linen ----------
 export function terre(leger) {
-  const N = leger ? 30 : 46, x = [], Z0 = 26, Z1 = -186, dz = leger ? 1.25 : 0.85;
+  const N = leger ? 30 : 46, x = [], Z0 = 26, Z1 = -218, dz = leger ? 1.25 : 0.85;
   for (let i = -N; i <= N; i++) x.push(Math.sign(i) * Math.pow(Math.abs(i) / N, 1.9) * 78);
   const rows = Math.ceil((Z0 - Z1) / dz) + 1, cols = x.length;
   const P = new Float32Array(rows * cols * 3), Nn = new Float32Array(rows * cols * 3), idx = [];
@@ -329,7 +329,7 @@ export function aiguille() {
 }
 export function filDuVoyage(z0, z1, bas) {
   // The thread flies low, so it never crosses a face or a line of text; on the runway it follows the hem.
-  const cle = [[9, 0], [3, -0.35], [0, -0.75], [-7, 0.6], [-14, -0.5], [-21, 0.75], [-30, -0.6], [-38, 0.45], [-46, -0.75], [-56, 0.6], [-67, -0.5], [-77, 0.6], [-90, -0.6], [-124, 0.5], [-134, -0.5], [-146, 0.2], [-180, 0]];
+  const cle = [[9, 0], [3, -0.35], [0, -0.75], [-7, 0.6], [-14, -0.5], [-21, 0.75], [-30, -0.6], [-38, 0.45], [-46, -0.75], [-56, 0.6], [-67, -0.5], [-77, 0.6], [-90, -0.6], [-124, 0.5], [-134, -0.5], [-146, 0.2], [-161, -0.55], [-176, 0.3], [-210, 0]];
   const ecart = (z) => { let i = 0; while (i < cle.length - 2 && z < cle[i + 1][0]) i++; const [a, u] = cle[i], [b, v] = cle[i + 1], t = Math.min(1, Math.max(0, (z - a) / (b - a))); return u + (v - u) * t * t * (3 - 2 * t); };
   const pts = []; for (let z = z0; z >= z1; z -= 0.55) { const b = bas(z), x = ecart(z) + 0.10 * Math.sin(z * 0.9), y = 0.62 + 0.24 * Math.sin(z * 0.27 + 1.3) + 0.08 * Math.sin(z * 0.61); pts.push(new Vector3(px(z) + x * (1 - b) - 1.75 * b, y * (1 - b) + 0.12 * b, z)); }
   const courbe = new CatmullRomCurve3(pts), n = pts.length * 3; courbe.arcLengthDivisions = 1600; const g = new TubeGeometry(courbe, n, 0.0072, 5);

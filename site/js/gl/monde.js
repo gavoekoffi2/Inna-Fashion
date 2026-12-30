@@ -3,11 +3,11 @@ import { U, px, relief, ss } from './matiere.js';
 import * as O from './objets.js';
 import LETTRES from '../../data/lettres.json';
 
-export const Z = { seuil: 0, royal: -21, sacs: -46, fleurs: -68, defile: -93, creatrice: -146 };
+export const Z = { seuil: 0, royal: -21, sacs: -46, fleurs: -68, defile: -93, creatrice: -146, nouveautes: -176 };
 const T = '/m/tissus/', C = '/m/coupe/', F = '/m/photo/';
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function creerMonde(canvas, { leger, haut }) {
+export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   const r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false });
   r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0xe3cdb9, 1);
   const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260), L = new TextureLoader(), attente = [];
@@ -77,6 +77,15 @@ export function creerMonde(canvas, { leger, haut }) {
     { const b = O.bobine(col, s); const X = px(zc + dz) + dx * (haut ? 0.52 : 1); b.position.set(X, y + relief(X, zc + dz), zc + dz); b.rotation.set(rx, 0.4, rz); scene.add(b); }
   for (let i = 0; i < 15; i++) { const b = O.bouton(['#f5ecdf', '#d9503a', '#1f3fb5', '#e2a12c', '#1b9b9b'][i % 5], 0.16 + h() * 0.26); const z = zc - 0.7 - h() * 5; b.position.set(px(z) + (h() - 0.5) * (haut ? 7 : 13), 0.6 + h() * 3.6, z); b.rotation.set(h() * 6, h() * 6, 0); b.o = [b.position.y, h() * 6, 0.2 + h() * 0.5]; objets.push(b); scene.add(b); }
 
+  // --- the newest pieces from the workshop, assembled strip by strip as you arrive ---
+  const zn = Z.nouveautes, nb = nouveautes.length, tableaux = nouveautes.map((p, i) => {
+    const pas = haut ? [0, 1.12, 0.88][nb - 1] : [0, 1.9, 1.62][nb - 1], large = haut ? [1.9, 1.02, 0.82][nb - 1] : [2.3, 1.7, 1.45][nb - 1]; // a wide photo shrinks instead of covering its neighbour
+    const h = Math.min((haut ? [1.75, 1.45, 1.1] : [2.25, 2.1, 1.9])[nb - 1], large / p.ratio);
+    const dx = (haut ? 0 : 1.45) + (i - (nb - 1) / 2) * pas, z = zn - (i % 2) * 0.5;
+    const q = O.portrait({ map: tex(p.src), x: px(z) + dx, y: (haut ? 1.2 : 1.5) + (i % 2) * 0.12, z, l: h * p.ratio, h }); q.rotation.y = q.ry = -dx * 0.07; q.visible = false; scene.add(q); return q;
+  });
+  if (nb) { const rn = O.rideau({ map: tis.ikat, z: -162, n: 19, tuile: 2.2 }); rn.u.uD.value = 0; scene.add(rn); G.push(rn); }
+
   // --- ribbons in the wind ---
   const rub = [
     { map: tis.ikat, z: 1, x: -4.6, y: 4.1, graine: 1 }, { map: tis.vigne, z: -3, x: 5.2, y: 4.9, graine: 4 }, { uni: '#d9503a', z: -14, x: 4.2, y: 4.2, graine: 2, large: 0.42 },
@@ -86,7 +95,7 @@ export function creerMonde(canvas, { leger, haut }) {
   const metre = O.ruban({ map: O.texMetre(), z: zc + 5, x: px(zc) - 2.2, y: 3.5, long: 13, large: 0.26, graine: 2.2, tuile: 0.52, amp: 0.8 }); metre.material.uniforms.uTuile.value = 0.26 * 1; scene.add(metre);
 
   // --- the guide ---
-  const fil = O.filDuVoyage(7.5, -172, (z) => ss(-86, -91, z) * (1 - ss(-114, -122, z))), aig = O.aiguille(); scene.add(fil.m, aig);
+  const fil = O.filDuVoyage(7.5, nb ? -202 : -172, (z) => ss(-86, -91, z) * (1 - ss(-114, -122, z))), aig = O.aiguille(); scene.add(fil.m, aig);
   const tmp = new Vector3(), tan = new Vector3(), ray = new Raycaster(), plan = new Plane(new Vector3(0, 0, 1), 0), pt = new Vector2(), hit = new Vector3();
   const souris = { x: 0, y: 0, f: 0, cible: 0 };
   let zFil = 6, joue = false; const masques = new Set(); // pieces withdrawn from the workshop also leave the journey
@@ -116,13 +125,14 @@ export function creerMonde(canvas, { leger, haut }) {
     e.actif = e.defile > 0.01 && e.defile < 0.995 ? actif : -1;
     for (const q of [fl, fv]) { q.visible = Math.abs(z - Z.fleurs) < 42; q.u.uOuv.value = e.fleurs; }
     hoops.forEach((q, i) => { q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.07; q.rotation.z = Math.sin(t * 0.42 + i) * 0.025; });
-    po.visible = z < -112; po.u.uA.value = e.portrait;
+    const reste = nb ? zc + 1.2 : -Infinity; po.visible = z < -112 && z > reste; po.u.uA.value = e.portrait * (nb ? ss(zc + 1.2, zc + 4.6, z) : 1);
+    tableaux.forEach((q, i) => { q.visible = z < zn + 22; q.u.uA.value = ss(zn + 15 - i * 1.2, zn + 6.8 - i * 0.3, z); q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.05; });
     for (const b of objets) { b.visible = z < -110; b.position.y = b.o[0] + Math.sin(t * b.o[2] + b.o[1]) * 0.16; b.rotation.y += dt * b.o[2] * 0.4; b.rotation.x += dt * 0.1; }
     for (const m of rub) m.visible = z - m.z < 48 && z > m.z - m.long - 2; metre.visible = z < -112;
     for (const k of ['seuil', 'royal', 'vigne', 'bogolan']) S[k].visible = !masques.has(S[k].nom) && z > S[k].position.z - 0.5 && z - S[k].position.z < 44;
     cor.visible = S.royal.visible; arc.children.forEach((a) => { a.visible = z > a.z - 1 && z - a.z < 40; });
     // needle leads by a few metres; the thread is drawn behind it
-    const but = Math.max(-168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
+    const but = Math.max(nb ? -198 : -168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
     const u = fil.tz(zFil); fil.u.uFin.value = u; fil.courbe.getPointAt(u, tmp); fil.courbe.getTangentAt(u, tan); aig.position.copy(tmp).addScaledVector(tan, aig.L); aig.lookAt(tmp); aig.visible = fil.m.visible = e.ouvert > 0.02;
     r.render(scene, cam);
   }

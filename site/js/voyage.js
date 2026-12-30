@@ -22,10 +22,12 @@ const HAUT = [
   [[Z.creatrice + 5.3, 0, 1.5, Z.creatrice, 0, 2.5, 54], [Z.creatrice + 4.9, 0.1, 1.7, Z.creatrice, 0, 2.55, 54]],
 ];
 
-export function demarrer({ canvas, etapes, onEtape, onActif, son }) {
+export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [] }) {
   const vw = () => innerWidth, haut = innerHeight > innerWidth * 1.05, mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 800;
   const leger = mobile || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
-  const M = creerMonde(canvas, { leger, haut }), P = haut ? HAUT : LARGE;
+  const M = creerMonde(canvas, { leger, haut, nouveautes }), P = [...(haut ? HAUT : LARGE)];
+  if (nouveautes.length) P.push(haut ? [[Z.nouveautes + 6.4, 0, 1.5, Z.nouveautes, 0, 1.95, 54], [Z.nouveautes + 5.7, 0, 1.6, Z.nouveautes, 0, 1.95, 54]]
+    : [[Z.nouveautes + 6.3, 0, 1.45, Z.nouveautes, 0, 1.55, 44], [Z.nouveautes + 5.1, 0.1, 1.6, Z.nouveautes, 0, 1.62, 43]]);
   let dprMax = Math.min(devicePixelRatio || 1, leger ? 1.5 : 2), dpr = dprMax, bornes = [], H = innerHeight, entree = 0, ouvert = 0, monte = 0, entre = false, actif = -2, etape = -1, visible = true, lent = 0, images = 0, essais = 0, fige = false;
   const e = { souris: { x: 0, y: 0, actif: 0 }, vitesse: 0, avance: 4.4 }, s = { y: scrollY, v: 0, mx: 0, my: 0, fleurs: 0, portrait: 0, defile: 0 };
 

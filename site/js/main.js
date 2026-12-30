@@ -34,13 +34,25 @@ function entrer(avecSon, vite) {
 }
 const pct = (p) => { const l = $('.ligne-fil'); l?.setAttribute('aria-valuenow', p); $('span', l)?.style.setProperty('--p', p + '%'); };
 
+// The newest creations published in the workshop get their own stop; without any, the stop does not exist.
+async function recentes() {
+  const attendre = (p, ms) => Promise.race([p, new Promise((k) => setTimeout(k, ms))]), v = await attendre(maison, 3000);
+  const arret = $('#nouveautes'), repere = $('.rail [href="#nouveautes"]').parentElement;
+  const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.media.length).slice(0, 3).map((q) => {
+    const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = m.src;
+    return attendre(i.decode().then(() => ({ src: m.src, ratio: i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
+  }))).filter(Boolean);
+  if (!liste.length) { arret.remove(); repere.remove(); return liste; }
+  $('.tableaux', arret).append(...liste.map((l) => l.img)); arret.hidden = repere.hidden = false; return liste;
+}
 async function ouvrir() {
   const direct = location.hash.length > 1 && !['#cadeau', '#seuil-maison'].includes(location.hash);
+  const nouvelles = recentes();
   if (calme || !webgl()) { seuil.remove(); html.classList.add('entre'); return; }
   $('main').inert = true; $('.tete').inert = true; if (!location.hash || location.hash === '#cadeau') { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
   pct(18);
   const { demarrer } = await import('./voyage.js'); pct(45); html.classList.add('gl');
-  visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage }); masquer();
+  visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage, nouveautes: await nouvelles }); masquer();
   if (direct || memoire.lire('visite')) { visite.entrer(true); entrer(false, true); if (direct) requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
   await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
   window.__pret = true; if (window.__choix) entrer(window.__choix === 'entrer');
