@@ -388,22 +388,24 @@ function orders(o) {
 
 const coverOf = c => byId(c.media,c.cover) || c.media[0]
 const creationStatus = c => c.published?pill('Publiée','sage'):c.category==='À vérifier'?pill('À vérifier','amber'):pill('Masquée')
+// The same choice as the site: the three newest that are published, ticked, and have a photo.
+const en3D = c => state.creations.filter(x=>!x.statique && x.published && x.visite!==false && x.media.some(m=>m.type==='image')).slice(0,3).some(x=>x.id===c.id)
 function creationCard(c) {
   const m = coverOf(c)
   return `<a class="creation paper" href="${linkTo('creations',c.id)}">
     <figure>${m?.type==='image'?`<img src="${mediaUrl(m,'/thumb')}" alt="" loading="lazy">`:
       `<div class="fallback">${icon(m?'camera':'hanger')}${m?'Vidéo':'Sans visuel'}</div>`}
-    ${creationStatus(c)}</figure><span class="caption"><strong class="title">${e(c.title)}</strong><small>${e(c.category)}${c.featured?' · Accueil':''}</small></span></a>`
+    ${creationStatus(c)}</figure><span class="caption"><strong class="title">${e(c.title)}</strong><small>${e(c.category)}${en3D(c)?' · Visite 3D':''}</small></span></a>`
 }
 function creations(c) {
   if (!c) return title('Créations',button('creation-edit','Ajouter','plus','','btn primary'),'Collection') +
     listing(recent(state.creations).map(x=>[x,[x.title,x.category,...x.tags||[]].join(' ')]),'Nom, catégorie ou mot-clé',
-      [['Toutes'],['Publiées',x=>x.published],['Masquées',x=>!x.published],['À vérifier',x=>x.category==='À vérifier'],['Accueil',x=>x.featured]],
+      [['Toutes'],['Publiées',x=>x.published],['Masquées',x=>!x.published],['À vérifier',x=>x.category==='À vérifier'],['Visite 3D',en3D]],
       creationCard,empty('hanger','Aucune création ici','Ajoutez une pièce avec ses photos ou ses vidéos.'),true)
   const cover = coverOf(c)
   return back('#creations','Collection') + title(c.title, button('creation-edit','Modifier','edit',c.id),c.category) +
     `<div class="cols"><div class="stack">
-      ${box('Dans la maison',`<div class="actions">${creationStatus(c)}${c.featured?pill('Accueil','rose'):''}${(c.tags || []).map(x=>pill(x)).join('')}</div>
+      ${box('Dans la maison',`<div class="actions">${creationStatus(c)}${en3D(c)?pill('Visite 3D','rose'):''}${(c.tags || []).map(x=>pill(x)).join('')}</div>
         <p class="pre">${e(c.description)}</p>
         ${c.category==='À vérifier'?'<p class="hint">Confirmez l’origine et les autorisations de ce visuel, puis choisissez sa catégorie avant toute publication.</p>':''}
         <div class="actions">${c.published?button('toggle','Masquer sur le site','lock',c.id):
@@ -638,7 +640,7 @@ function payment(o) {
 }
 function editCreation(c={}) {
   const media = c.media || []
-  const special = c.kind && c.kind!=='piece'
+  const special = c.kind && c.kind!=='piece', choix3D = !special && !c.statique // pieces delivered with the site have their own fixed place
   const tagList = categories.map(t=>check('tags',t,(c.tags||[]).includes(t),t)).join('')
   const form = modal(c.id?'Modifier la création':'Nouvelle création',
     input('title','Nom de la création',c.title,'text','required maxlength="200"')+
@@ -648,8 +650,9 @@ function editCreation(c={}) {
     area('description','Description',c.description,'maxlength="2000"')+
     mediaInput(true,c.kind)+
     `<fieldset id="cover-field"><legend>Choisir la couverture</legend><div class="preview" id="covers"></div></fieldset>
-    <div>${!special?check('featured','Mettre en avant sur l’accueil',c.featured):''}
-    ${check('published',c.published?'Garder la création publiée':'Publier sur le site',c.published)}</div>
+    <div>${check('published',c.published?'Garder la création publiée':'Publier sur le site',c.published)}
+    ${choix3D?check('visite','Montrer dans la visite 3D',c.visite!==false):''}</div>
+    ${choix3D?'<p class="hint">La visite 3D montre les trois dernières créations publiées où cette case est cochée. Sans elle, la création reste visible dans le vestiaire.</p>':''}
     <p class="hint">La publication rend tous les visuels de la fiche accessibles sur le site. Vérifiez l’origine et les autorisations. </p>`,
     'Enregistrer la création',async data=>{
       const published = data.has('published')
@@ -664,7 +667,7 @@ function editCreation(c={}) {
       const cover = nextMedia[Number(get(data,'cover'))] || nextMedia[0]
       await save('creations',{...c,...fields(data,'title','description'),category,
         tags:special?(c.tags||[]):data.getAll('tags').filter(t=>t!==category),media:nextMedia,cover:cover.id,
-        kind:c.kind || 'piece',published,featured:special?c.featured:data.has('featured')},'creations')
+        kind:c.kind || 'piece',published,visite:choix3D?data.has('visite'):c.visite},'creations')
     })
   let local = []
   function release(){ local.forEach(url=>URL.revokeObjectURL(url)); local=[] }

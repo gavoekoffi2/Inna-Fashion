@@ -36,7 +36,7 @@ const pct = (p) => { const l = $('.ligne-fil'); if (!l) return; l.setAttribute('
 async function recentes() {
   const attendre = (p, ms) => Promise.race([p, new Promise((k) => setTimeout(k, ms))]), v = await attendre(maison, 3000);
   const arret = $('#nouveautes'), repere = $('.rail [href="#nouveautes"]').parentElement;
-  const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.media.length).slice(0, 3).map((q) => {
+  const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.visite !== false && q.media.length).slice(0, 3).map((q) => {
     const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = m.src; const d = m.coupe && new Image(); if (d) d.src = m.coupe; // cut out by the studio: stands on the road, without a frame
     return attendre(Promise.all([i.decode(), d && d.decode()]).then(() => ({ src: m.coupe || m.src, coupe: !!m.coupe, bas: !!m.bas, ratio: m.coupe ? m.ratio : i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
   }))).filter(Boolean);
