@@ -13,6 +13,6 @@ export const pieces = [
   { id: 'tenue-cuivree', titre: 'Tenue cuivrée', cat: 'Robes de soirée', tags: ['Femme'], coupe: 'cuivree', photos: ['s8'], tissu: 'terre', desc: 'Un drapé cuivré noué sur la hanche, sur un pantalon orange.' },
   { id: 'bleus-complices', titre: 'Bleus complices', cat: 'Ensembles coordonnés', tags: ['Femme'], coupe: 'complices', photos: ['s2', 'p03', 's4'], tissu: 'vigne', desc: 'Des jeux de bleu et de turquoise déclinés en plusieurs coupes pour une tenue coordonnée.' },
   { id: 'vert-graphique', titre: 'Vert graphique', cat: 'Femme', tags: [], coupe: 'vert-graphique', photos: ['p38', 'p39'], tissu: 'triangles', desc: 'Une robe longue à basque, taillée dans un imprimé de triangles verts.' },
-  { id: 'duo-fleuri', titre: 'Duo fleuri', cat: 'Enfant', tags: ['Ensembles coordonnés'], photo: 'duo-fleuri', photos: ['duo-fleuri'], tissu: 'vigne', desc: 'Deux robes assorties aux tons de rose et de bleu, avec un volant sur les épaules.' },
+  { id: 'duo-fleuri', titre: 'Duo fleuri', cat: 'Enfant', tags: ['Ensembles coordonnés'], photo: 's6', photos: ['s6'], tissu: 'vigne', desc: 'Deux robes assorties aux tons de rose et de bleu, avec un volant sur les épaules.' },
   { id: 'bleu-lagon', titre: 'Bleu lagon', cat: 'Femme', tags: ['Dot et cérémonies'], coupe: 'lagon', photos: ['s40'], tissu: 'broderie', desc: 'Une robe sirène turquoise, à l’encolure et à la ceinture ajourées.' },
 ];

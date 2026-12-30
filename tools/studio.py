@@ -54,6 +54,6 @@ tailles = json.loads(T.read_text())
 if not sys.argv[3:]:
     c = Image.open('media/coupe/lagon.webp').convert('RGBA'); q = np.asarray(c).astype('float32')
     if not (OUT / 's40.webp').exists() or '--lagon' in sys.argv: q = np.dstack([calmer(q[..., :3]), q[..., 3]]); Image.fromarray(q.astype('uint8'), 'RGBA').save('media/coupe/lagon.webp', quality=88, method=6)
-for n in [x for x in sys.argv[3:] if x[0] != '-'] or '1 2 4 5 8 11 13 14 15 16 18 19 20 40'.split(): studio(n, G / f'outils/grade{n}.jpg', M / f'm{n}.png')
+for n in [x for x in sys.argv[3:] if x[0] != '-'] or '1 2 4 5 6 8 11 13 14 15 16 18 19 20 40'.split(): studio(n, G / f'outils/grade{n}.jpg', M / f'm{n}.png')
 if not sys.argv[3:] or '12' in sys.argv: studio('12', G / 'photos/p12.jpg', M / 'm12p.png')
 T.write_text(json.dumps(tailles))

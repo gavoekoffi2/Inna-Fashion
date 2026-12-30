@@ -68,5 +68,4 @@ for n in ('03', '10', '12', '21', '22', '23', '24', '38', '39'): photo('p' + n, 
 for n in (1, 2, 4, 5, 8, 11, 13, 14, 15, 16, 18, 19, 20, 25, 26, 27, 28, 40): photo(f'g{n}', gr(n))
 photo('creatrice', gr(41), (189, 0, 1040, 720))
 photo('broderie', rgb(G / 'photos/p22.jpg'), (1310, 962, 1895, 1840))
-photo('duo-fleuri', gr(6), (70, 235, 610, 830))                                    # children: the dresses only, no face
 json.dump(info, open(OUT / 'tailles.json', 'w'), indent=0)
