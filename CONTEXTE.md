@@ -41,6 +41,10 @@ npm start      # http://localhost:4173
 
 `dist/` doit être construit sur la machine qui possède `media/`, puis envoyé : `URL=https://… npm run build`, puis `netlify deploy --prod --no-build`. Un déploiement automatique depuis GitHub n'aurait pas les photos.
 
+Site : https://grace-fashion-couture.netlify.app (projet Netlify `grace-fashion-couture`, première publication le 30 décembre 2026).
+
+État au 30 décembre 2026 : le crédit mensuel gratuit du compte Netlify est épuisé, donc les nouvelles publications sont refusées jusqu'au 8 janvier 2027 ou jusqu'à un changement d'offre. Le commit « Keep an early entrance click and load the scene before the music » n'est pas encore en ligne. Une publication coûte 15 crédits sur 300 par mois : tester en local et grouper les corrections. Si le crédit tombe à zéro, Netlify peut suspendre tous les sites du compte.
+
 Variables Netlify, toutes secrètes :
 
 - `ATELIER_ACCES` : empreinte scrypt du premier mot de passe. Il est remplacé dès qu'un nouveau est choisi dans les réglages.
