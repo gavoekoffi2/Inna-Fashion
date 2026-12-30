@@ -157,9 +157,12 @@ function lock(message='') {
     const form = ev.currentTarget
     $('button',form).disabled = true
     try {
-      await api('login',{password:form.elements.password.value})
+      const saisi = form.elements.password.value
+      await api('login',{password:saisi})
       form.reset()
-      await refresh(location.hash || '#accueil')
+      if (!location.hash) history.replaceState(null,'','#accueil') // no hashchange event: it would close the window opened below
+      await refresh(location.hash)
+      if (state.premier) premierMotDePasse(saisi)
     } catch (err) {
       $('.error',form).textContent = err.message
       $('button',form).disabled = false
@@ -727,6 +730,18 @@ function password() {
       if(data.get('newPassword')!==data.get('repeat')) throw new Error('Les mots de passe ne correspondent pas.')
       await api('password',{password:data.get('password'),newPassword:data.get('newPassword')})
       await refresh('','Mot de passe modifié.')
+    })
+}
+// Shown after each login until the password handed over with the workshop has been replaced.
+function premierMotDePasse(actuel) {
+  modal('Créez votre mot de passe',`<p>Bienvenue dans votre atelier. Choisissez un mot de passe que vous seule connaissez. Une petite phrase est facile à retenir.</p>`+
+    input('newPassword','Votre mot de passe · 12 caractères minimum','','password','required minlength="12" maxlength="256" autocomplete="new-password"')+
+    input('repeat','Écrivez-le une deuxième fois','','password','required autocomplete="new-password"')+
+    `<p class="hint">Vous pouvez fermer cette fenêtre et le faire plus tard. Un lien cadeau en attente sera annulé.</p>`,
+    'Créer mon mot de passe',async data=>{
+      if(data.get('newPassword')!==data.get('repeat')) throw new Error('Les deux mots de passe ne sont pas pareils.')
+      await api('password',{password:actuel,newPassword:data.get('newPassword')})
+      await refresh('','Votre mot de passe est créé.')
     })
 }
 function contact() {

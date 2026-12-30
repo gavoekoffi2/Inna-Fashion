@@ -65,7 +65,7 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   // --- the runway ---
   const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); video.setAttribute('playsinline', '');
   const vt = new VideoTexture(video); vt.colorSpace = NoColorSpace; vt.generateMipmaps = false;
-  const affiche = tex('/m/film/defile.webp');
+  const affiche = tex('/m/film/defile-2.webp');
   const zE = Z.defile - 17.5, ec = O.ecran({ map: affiche, z: zE }); scene.add(ec); video.addEventListener('playing', () => { ec.u.uMap.value = vt; for (const m of ec.children) m.material.uniforms.uMap.value = vt; }, { once: true });
   const liste = [['epaule', 579 / 1700, 2.1], ['feuillage', 446 / 1700, 2.2], ['ivoire', 364 / 958, 2.08], ['terre-nuit', 527 / 1700, 2.2], ['noir-or', 618 / 1059, 2.16], ['cuivree', 557 / 1192, 2.08], ['complices', 651 / 934, 2.0], ['vert-graphique', 365 / 1036, 2.05]];
   const defile = liste.map(([n, k, H], i) => { const s = sil(n, k, { h: H, x: px(zE), z: zE - 1 }); s.i = i; s.visible = false; return s; });
@@ -113,7 +113,7 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
     });
     grand.visible = z > -9; grand.monter(e.monte);
     const od = z - ec.z; ec.visible = od > -1 && od < 42; ec.u.uD.value = 1 - Math.pow(1 - ss(25, 18.2, od), 2); ec.u.uO.value = ss(7, 1.8, od);
-    const veut = ec.visible && od < 34; if (veut && !joue) { if (!video.src) video.src = '/m/film/defile.mp4'; video.play().catch(() => {}); joue = true; } if (!veut && joue) { video.pause(); joue = false; }
+    const veut = ec.visible && od < 34; if (veut && !joue) { if (!video.src) video.src = '/m/film/defile-2.mp4'; video.play().catch(() => {}); joue = true; } if (!veut && joue) { video.pause(); joue = false; }
     // silhouettes walk the runway towards you, one after the other
     const debut = zE + 1.2, course = 16.2, pas = 3.7, av = e.defile * (course + pas * (defile.length - 1) + 1.5); let actif = -1, best = 99;
     defile.forEach((s, i) => {

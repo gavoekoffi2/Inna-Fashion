@@ -42,7 +42,7 @@ test('the gift opens exactly three times', async () => {
   } assert.equal((await m.va('POST', '/api/gift', { password: MDP })).s, 409); assert.equal((await m.va('GET', '/api/atelier')).v.gift.used, 3);
 });
 test('password change closes other sessions, guesses are slowed', async () => {
-  const m = await monde(); await m.entrer(); assert.equal((await m.va('POST', '/api/password', { password: MDP, newPassword: 'court' })).s, 400); const n = 'nouveau-' + MDP; assert.equal((await m.va('POST', '/api/password', { password: MDP, newPassword: n })).s, 200); assert.equal((await m.va('GET', '/api/atelier')).s, 200); m.sortir(); assert.equal((await m.entrer()).s, 401); assert.equal((await m.entrer(n)).s, 200);
+  const m = await monde(); await m.entrer(); assert.equal((await m.va('GET', '/api/atelier')).v.premier, true); assert.equal((await m.va('POST', '/api/password', { password: MDP, newPassword: 'court' })).s, 400); const n = 'nouveau-' + MDP; assert.equal((await m.va('POST', '/api/password', { password: MDP, newPassword: n })).s, 200); assert.equal((await m.va('GET', '/api/atelier')).s, 200); m.sortir(); assert.equal((await m.entrer()).s, 401); assert.equal((await m.entrer(n)).s, 200);
   let s; for (let i = 0; i < 12; i++) s = (await m.va('POST', '/api/login', { password: 'x' })).s; assert.equal(s, 429);
 });
 test('AI keys are sealed, Groq first, Gemini takes over', async () => {
