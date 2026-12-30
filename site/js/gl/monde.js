@@ -8,7 +8,7 @@ const T = '/m/tissus/', C = '/m/coupe/', F = '/m/photo/';
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
-  const r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false });
+  let r; try { r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false }); } catch { r = new WebGLRenderer({ canvas, antialias: false, stencil: false }); } // a busy graphics card may refuse the first request
   r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0xe3cdb9, 1);
   const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260), L = new TextureLoader(), attente = [];
   const tex = (url, rep) => {

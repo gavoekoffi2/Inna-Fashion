@@ -27,10 +27,10 @@ if (!calme) for (const h of $$('.etape :is(h1, h2)')) {
 // No question asked: the curtain opens by itself as soon as the scene is ready.
 function entrer(vite) {
   if (html.classList.contains('entre')) return;
-  html.classList.add('entre'); seuil.remove(); visite?.entrer(vite); memoire.ecrire('visite', '1'); musique();
+  html.classList.add('entre'); seuil.remove(); visite?.entrer(vite); musique();
   $('main').inert = false; $('.tete').inert = false;
 }
-const pct = (p) => { const l = $('.ligne-fil'); l?.setAttribute('aria-valuenow', p); $('span', l)?.style.setProperty('--p', p + '%'); };
+const pct = (p) => { const l = $('.ligne-fil'); if (!l) return; l.setAttribute('aria-valuenow', p); $('span', l).style.setProperty('--p', p + '%'); };
 
 // The newest creations published in the workshop get their own stop; without any, the stop does not exist.
 async function recentes() {
@@ -43,15 +43,26 @@ async function recentes() {
   if (!liste.length) { arret.remove(); repere.remove(); return liste; }
   $('.tableaux', arret).append(...liste.map((l) => l.img)); arret.hidden = repere.hidden = false; return liste;
 }
+// A dropped connection must not cost the visitor the whole journey: try again before settling for the still page.
+// Browsers remember a failed module, so the last resort is one reload.
+async function charger() {
+  for (let i = 0; ; i++) {
+    try { const m = await import('./voyage.js'); memoire.ecrire('reprise', ''); return m; } catch (err) {
+      if (i < 2) { await new Promise((k) => setTimeout(k, 700 * (i + 1))); continue; }
+      if (!memoire.lire('reprise') && navigator.onLine) { memoire.ecrire('reprise', '1'); location.reload(); return new Promise(() => {}); }
+      throw err;
+    }
+  }
+}
 async function ouvrir() {
   const direct = location.hash.length > 1 && !['#cadeau', '#seuil-maison'].includes(location.hash);
   const nouvelles = recentes();
   if (calme || !webgl()) { entrer(true); return; }
   $('main').inert = true; $('.tete').inert = true; if (!location.hash || location.hash === '#cadeau') { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
   pct(18);
-  const { demarrer } = await import('./voyage.js'); pct(45); html.classList.add('gl');
+  const { demarrer } = await charger(); pct(45); html.classList.add('gl');
   visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage, nouveautes: await nouvelles }); masquer();
-  if (direct || memoire.lire('visite')) { entrer(true); if (direct) requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
+  if (direct) { entrer(true); requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
   await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
   entrer(false);
   if (location.hash === '#cadeau') { history.replaceState(null, '', '/'); }
