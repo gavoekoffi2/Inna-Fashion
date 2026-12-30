@@ -98,7 +98,7 @@ export const accueil = () => base({
   <p class="nom-maison" id="seuil-t">Grâce Fashion</p><p>Maison de couture</p>
   <div class="ligne-fil" role="progressbar" aria-label="Préparation de la visite" aria-valuemin="0" aria-valuemax="100"><span></span></div>
   <button class="bouton" id="entrer" type="button"><span>Entrer en musique</span></button>
-  <button class="lien" id="entrer-muet" type="button">Entrer en silence</button>
+  <button class="lien" id="entrer-muet" type="button">Entrer en silence</button><a class="lien" href="/?calme">Entrer sans animation</a>
 </div></div>
 <header class="tete"><a class="logo" href="#seuil-maison" aria-label="Grâce Fashion, retour au début">${marque()}<span>Grâce Fashion</span></a>
   <nav aria-label="Navigation principale"><a href="#creations">Créations</a><a href="#sur-mesure">Sur mesure</a>${whatsapp('WhatsApp', 'haut', 'Écrire à l’atelier sur WhatsApp')}<button type="button" id="son" aria-pressed="false" aria-label="Musique">${ico.son}</button></nav></header>

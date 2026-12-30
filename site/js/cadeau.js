@@ -1,7 +1,8 @@
 // The gift. The passage is counted by the server at the very moment the knot gives way, never before.
 import { son } from './son.js';
 
-const $ = (s) => document.querySelector(s), html = document.documentElement, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s) => document.querySelector(s), html = document.documentElement, calme = new URLSearchParams(location.search).has('calme');
+if (calme) html.classList.add('calme');
 const msg = $('#message'), titre = $('#message h1'), aide = $('#aide'), bouton = $('#defaire'), voeu = $('#voeu'), jeton = location.hash.slice(1);
 const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const api = async (quoi, corps) => { const r = await fetch('/api/open/' + quoi, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }).catch(() => { throw new Error('Connexion impossible. Vérifiez le réseau, le cadeau vous attend.'); }), v = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(v.error || ''), { status: r.status }); return v; };

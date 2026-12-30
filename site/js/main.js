@@ -2,8 +2,9 @@ import { son } from './son.js';
 import { formulaire, maison } from './demande.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], html = document.documentElement;
-const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-width: 860px)');
+const calme = new URLSearchParams(location.search).has('calme'), etroit = matchMedia('(max-width: 860px)');
 const pieces = JSON.parse($('#donnees').textContent), seuil = $('#seuil'), boutonSon = $('#son'), rail = $('.rail');
+if (calme) html.classList.add('calme');
 const memoire = { lire: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 let visite = null, auto = 0; const caches = [], masquer = () => caches.forEach((n) => visite?.M.masques.add(n));
