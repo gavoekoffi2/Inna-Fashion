@@ -117,7 +117,7 @@ ${etape('nouveautes', 6, `<h2 id="t-nouveautes">Nouveautés</h2><p>Les dernière
 
 <section class="vestiaire" id="creations" aria-labelledby="t-creations"><div class="peigne" aria-hidden="true">${['ikat', 'vigne', 'lettres', 'terre', 'triangles', 'broderie', 'feuillage', 'bogolan', 'lettres', 'ikat', 'vigne', 'terre'].map((t, i) => `<i style="--f:url(/m/tissus/${t}.webp);--l:${[46, 82, 60, 100, 38, 74, 92, 54, 70, 88, 48, 78][i]}%"></i>`).join('')}</div>
   <div class="intro"><h2 id="t-creations">Le vestiaire</h2><p>Chaque pièce est une corde. <span class="souris">Passez dessus</span><span class="doigt">Touchez-la</span>, elle s’ouvre et elle sonne.</p></div>
-  <div class="filtres" role="group" aria-label="Filtrer les créations"><button type="button" aria-pressed="true" data-f="">Tout</button>${categories.map((k) => `<button type="button" aria-pressed="false" data-f="${e(k)}">${e(k)}</button>`).join('')}</div>
+  <div class="filtres" role="group" aria-label="Filtrer les créations"><button type="button" aria-pressed="true" data-f="">Tout</button>${categories.map((k) => `<button type="button" aria-pressed="false" data-f="${e(k)}">${e(k)}</button>`).join('')}${['Mariage', 'Accessoires'].map((k) => `<button type="button" aria-pressed="false" data-f="${k}" hidden>${k}</button>`).join('')}</div>
   <ul class="lames">${pieces.map(lame).join('')}</ul>
 </section>
 
