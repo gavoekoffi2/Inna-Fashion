@@ -38,7 +38,9 @@ def studio(nom, src, alpha):
     nw, nh = round(ww * k), round(hh * k); q = cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC
     im, a = cv2.resize(im * a[..., None], (nw, nh), interpolation=q), np.clip(cv2.resize(a, (nw, nh), interpolation=q), 0, 1)
     X, Y = (W - nw) // 2, H - nh if coupe else round(H * .945) - nh; o = FOND.copy()
-    if nom == '1': z = np.s_[900 - Y:1120 - Y, 753 - X:880 - X]; a[z] = 0; im[z] = 0  # a painted digit of the old wall
+    if nom == '1':  # a painted digit of the old wall, beside the dress: erase it along the slope of the veil, with a soft edge
+        gy, gx = np.mgrid[0:nh, 0:nw]; gy, gx = gy + Y, gx + X; bord = np.interp(gy, [900, 1060, 1110, 1180], [747, 751, 752, 759])
+        f = np.where((gy >= 900) & (gy < 1180) & (gx < 880), 1 - np.clip((gx - bord) / 3, 0, 1), 1).astype('float32'); a = a * f; im = im * f[..., None]
     if not coupe:  # contact shadow under the feet, then a long soft one
         pied = np.zeros((H, W), 'float32'); bas = a[-max(6, nh // 40):].max(0); pied[min(H - 1, Y + nh - 5), X:X + nw] = bas
         s = cv2.GaussianBlur(pied, (0, 0), sigmaX=16, sigmaY=6); s = s / (s.max() + 1e-6) * .42; l = cv2.GaussianBlur(pied, (0, 0), sigmaX=70, sigmaY=20); l = l / (l.max() + 1e-6) * .20
