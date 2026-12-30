@@ -1,0 +1,130 @@
+import { Scene, PerspectiveCamera, WebGLRenderer, TextureLoader, VideoTexture, RepeatWrapping, LinearMipmapLinearFilter, NoColorSpace, Vector3, Raycaster, Plane, Vector2, LinearSRGBColorSpace } from 'three';
+import { U, px, relief, ss } from './matiere.js';
+import * as O from './objets.js';
+import LETTRES from '../../data/lettres.json';
+
+export const Z = { seuil: 0, royal: -21, sacs: -46, fleurs: -68, defile: -93, creatrice: -146 };
+const T = '/m/tissus/', C = '/m/coupe/', F = '/m/photo/';
+const mix = (a, b, t) => a + (b - a) * t;
+
+export function creerMonde(canvas, { leger, haut }) {
+  const r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false });
+  r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0xe3cdb9, 1);
+  const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260), L = new TextureLoader(), attente = [];
+  const tex = (url, rep) => {
+    const p = new Promise((ok) => {}); const t = L.load(url, () => {}, undefined, () => {}); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = leger ? 4 : 8;
+    if (rep) t.wrapS = t.wrapT = RepeatWrapping; return t;
+  };
+  const pret = (urls) => Promise.all(urls.map((u) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; })));
+  const tis = Object.fromEntries(['ikat', 'vigne', 'bogolan', 'lettres', 'feuillage', 'broderie', 'terre', 'triangles'].map((n) => [n, tex(T + n + '.webp', true)]));
+
+  scene.add(O.voute(), O.terre(leger));
+
+  // --- cloths on the line ---
+  const G = [
+    O.rideau({ map: tis.lettres, z: 8.6, x0: px(8.6), n: 15, H: haut ? 8.2 : 5.4, Y: haut ? 7.6 : 5.9, tuile: 2.35, pli: 1.1, segs: [24, 26] }),
+    O.rideau({ map: tis.broderie, z: -13.2, n: 19, tuile: 1.88, L: 0.94 }),
+    O.rideau({ map: tis.vigne, z: -34, n: 19, tuile: 2.3 }),
+    O.rideau({ map: tis.feuillage, z: -59, n: 19, tuile: 2.4 }),
+    O.rideau({ map: tis.lettres, z: -83, n: 19, tuile: 2.3 }),
+    O.rideau({ map: tis.triangles, z: -134, n: 19, tuile: 2.1 }),
+  ];
+  G.forEach((g, i) => { g.u.uD.value = i ? 0 : 1; scene.add(g); });
+
+  // --- threshold: giant letters, first silhouette ---
+  const grand = O.lettres(LETTRES, [tis.triangles, tis.vigne, tis.ikat, tis.terre, tis.lettres], haut ? 1.26 : 2.9);
+  grand.position.set(px(haut ? -8.4 : -7) - (haut ? 0 : 0.12), haut ? 3.7 : -0.05, haut ? -8.4 : -7.6); scene.add(grand);
+  const S = {};
+  const sil = (nom, ratio, o) => { const s = O.silhouette({ map: tex(C + nom + '.webp'), ratio, ...o }); s.nom = nom; scene.add(s); return s; };
+  S.seuil = sil('vert-or', 498 / 1119, { h: 2.12, x: px(0) + (haut ? 0.12 : 1.18), z: 0 });
+
+  // --- royal blue: a man rising from a crown of satin ---
+  S.royal = sil('bleu-royal', 770 / 1500, { h: 1.98, x: px(Z.royal) + (haut ? 0 : -1.12), y: 0.10, z: Z.royal, ombre: false });
+  const cor = O.corolle('#e2a93a', 1.02, 0.52); cor.position.set(S.royal.position.x, 0.02, Z.royal + 0.06); scene.add(cor);
+  for (const [dx, dz, m] of haut ? [[-3.0, -4.5, 'terre'], [3.4, -6.5, 'ikat']] : [[-3.9, -3.6, 'terre'], [8.4, -8.5, 'ikat']])
+    { const b = O.rideau({ map: tis[m], z: Z.royal + dz, dx, n: 3, H: 5.2, Y: 5.4, L: 0.95, tuile: 1.9, marge: 0.12 }); scene.add(b); }
+
+  // --- bags: rattan tunnel, monumental bags ---
+  const arc = O.arches(-37.2, 5, 1.5); scene.add(arc);
+  S.vigne = sil('sac-vigne', 1069 / 1400, haut ? { h: 2.75, x: px(Z.sacs) + 0.1, z: Z.sacs - 1 } : { h: 3.25, x: px(Z.sacs) + 1.55, z: Z.sacs - 0.6 });
+  S.bogolan = sil('sac-bogolan', 762 / 1083, haut ? { h: 2.3, x: px(Z.sacs) - 1.9, z: Z.sacs - 5 } : { h: 2.7, x: px(Z.sacs) + 6.2, z: Z.sacs - 4.6 });
+
+  // --- field of satin flowers ---
+  let g = 11; const h = () => ((g = (g * 16807) % 2147483647) / 2147483647), champ = [], vol = [];
+  for (let i = 0; i < (leger ? 90 : 210); i++) {
+    const z = Z.fleurs + 5.5 - h() * 21, cote = h() < 0.5 ? -1 : 1, x = px(z) + cote * (2.7 + Math.pow(h(), 1.6) * 15), s = 0.20 + h() * 0.38;
+    champ.push({ p: new Vector3(x, relief(x, z) + 0.05 + h() * 0.22, z), r: [0.35 + h() * 0.6, h() * 6, h() * 0.5 - 0.25], s, c: O.SATINS[Math.floor(h() * 8)] });
+  }
+  for (let i = 0; i < (leger ? 16 : 34); i++) { const z = Z.fleurs + 6.5 - h() * 19, x = px(z) + (h() - 0.5) * 9.5; vol.push({ p: new Vector3(x, 0.7 + h() * 3.6, z), r: [h() * 6, h() * 6, h() * 6], s: 0.10 + h() * 0.21, c: O.SATINS[Math.floor(h() * 8)], vol: 0.7 + h() }); }
+  const fl = O.fleurs(champ, O.geoFleur(7, 66)), fv = O.fleurs(vol, O.geoFleur(leger ? 9 : 12, leger ? 66 : 110)); scene.add(fl, fv);
+  const tb = haut
+    ? [['g28', -0.2, 1.65, -3.2, 0.82, [0.33, 0.50, 0.62, 0.35]], ['g27', 1.2, 2.35, -4.6, 0.62, [0.47, 0.62, 0.66, 0.37]], ['g25', -1.5, 2.45, -5.2, 0.60, [0.55, 0.42, 0.85, 0.64]]]
+    : [['g28', 1.45, 1.72, -1.4, 0.98, [0.33, 0.50, 0.62, 0.35]], ['g27', 3.35, 2.35, -2.6, 0.78, [0.47, 0.62, 0.66, 0.37]], ['g25', 3.0, 0.92, -0.9, 0.52, [0.55, 0.42, 0.85, 0.64]], ['g26', 5.4, 2.0, -3.8, 0.8, [0.5, 0.5, 0.92, 0.6]]];
+  const hoops = tb.map(([n, dx, y, dz, rr, k]) => { const t = O.tambour({ map: tex(F + n + '.webp'), x: px(Z.fleurs + dz) + dx, y, z: Z.fleurs + dz, r: rr, cadre: { x: k[0], y: k[1], z: k[2], w: k[3], isVector4: true }, ry: dx > 0 ? -0.18 : 0.2 }); scene.add(t); return t; });
+
+  // --- the runway ---
+  const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); video.setAttribute('playsinline', '');
+  const vt = new VideoTexture(video); vt.colorSpace = NoColorSpace; vt.generateMipmaps = false;
+  const affiche = tex('/m/film/defile.webp');
+  const zE = Z.defile - 17.5, ec = O.ecran({ map: affiche, z: zE }); scene.add(ec); video.addEventListener('playing', () => { ec.u.uMap.value = vt; for (const m of ec.children) m.material.uniforms.uMap.value = vt; }, { once: true });
+  const liste = [['epaule', 579 / 1700, 2.1], ['feuillage', 446 / 1700, 2.2], ['ivoire', 364 / 958, 2.08], ['terre-nuit', 527 / 1700, 2.2], ['noir-or', 618 / 1059, 2.16], ['cuivree', 557 / 1192, 2.08], ['complices', 651 / 934, 2.0], ['vert-graphique', 365 / 1036, 2.05]];
+  const defile = liste.map(([n, k, H], i) => { const s = sil(n, k, { h: H, x: px(zE), z: zE - 1 }); s.i = i; s.visible = false; return s; });
+
+  // --- the workshop ---
+  const zc = Z.creatrice, po = O.portrait({ map: tex(F + 'creatrice.webp'), x: px(zc) + (haut ? 0 : 1.05), y: haut ? 2.12 : 1.86, z: zc, l: haut ? 2.35 : 3.75, h: haut ? 1.99 : 3.17 }); scene.add(po);
+  const objets = [];
+  for (const [col, s, dx, y, dz, rx, rz] of [['#d9503a', 1.0, -3.3, 0.62, 1.2, 0, 0], ['#1f3fb5', 0.85, -4.3, 0.5, 0.2, 0, 0], ['#e2a12c', 0.8, -3.6, 0.36, 2.3, 0, 1.57], ['#1b9b9b', 0.95, 4.4, 0.6, 1.0, 0, 0], ['#8ba313', 0.8, 5.2, 0.5, 0, 0, 0], ['#c41f3f', 0.7, 4.7, 0.3, 2.2, 0.2, 1.5]])
+    { const b = O.bobine(col, s); const X = px(zc + dz) + dx * (haut ? 0.52 : 1); b.position.set(X, y + relief(X, zc + dz), zc + dz); b.rotation.set(rx, 0.4, rz); scene.add(b); }
+  for (let i = 0; i < 15; i++) { const b = O.bouton(['#f5ecdf', '#d9503a', '#1f3fb5', '#e2a12c', '#1b9b9b'][i % 5], 0.16 + h() * 0.26); const z = zc - 0.7 - h() * 5; b.position.set(px(z) + (h() - 0.5) * (haut ? 7 : 13), 0.6 + h() * 3.6, z); b.rotation.set(h() * 6, h() * 6, 0); b.o = [b.position.y, h() * 6, 0.2 + h() * 0.5]; objets.push(b); scene.add(b); }
+
+  // --- ribbons in the wind ---
+  const rub = [
+    { map: tis.ikat, z: 1, x: -4.6, y: 4.1, graine: 1 }, { map: tis.vigne, z: -3, x: 5.2, y: 4.9, graine: 4 }, { uni: '#d9503a', z: -14, x: 4.2, y: 4.2, graine: 2, large: 0.42 },
+    { map: tis.bogolan, z: -36, x: -4.6, y: 4.6, graine: 7 }, { uni: '#e2a12c', z: -40, x: 4.8, y: 4.9, graine: 3, large: 0.4 }, { map: tis.feuillage, z: -56, x: 5, y: 5, graine: 5 },
+    { uni: '#2b49c4', z: -62, x: -4.4, y: 4.1, graine: 8, large: 0.42 }, { map: tis.terre, z: -90, x: -5.4, y: 5.0, graine: 9 }, { map: tis.lettres, z: -92, x: 5.6, y: 5.2, graine: 6 }, { map: tis.ikat, z: -122, x: -4.6, y: 4.6, graine: 11 },
+  ].filter((_, i) => !leger || i % 2 === 0).map((o) => { const m = O.ruban({ ...o, map: o.map || tis.ikat, x: o.x + px(o.z - 10) }); scene.add(m); return m; });
+  const metre = O.ruban({ map: O.texMetre(), z: zc + 5, x: px(zc) - 2.2, y: 3.5, long: 13, large: 0.26, graine: 2.2, tuile: 0.52, amp: 0.8 }); metre.material.uniforms.uTuile.value = 0.26 * 1; scene.add(metre);
+
+  // --- the guide ---
+  const fil = O.filDuVoyage(7.5, -172, (z) => ss(-86, -91, z) * (1 - ss(-114, -122, z))), aig = O.aiguille(); scene.add(fil.m, aig);
+  const tmp = new Vector3(), tan = new Vector3(), ray = new Raycaster(), plan = new Plane(new Vector3(0, 0, 1), 0), pt = new Vector2(), hit = new Vector3();
+  const souris = { x: 0, y: 0, f: 0, cible: 0 };
+  let zFil = 6, joue = false; const masques = new Set(); // pieces withdrawn from the workshop also leave the journey
+
+  function taille(w, hh, dpr) { r.setPixelRatio(dpr); r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }
+  function maj(t, dt, e) { // e: { ouvert, z, monte, defile, portrait, fleurs, souris }
+    U.uT.value = t;
+    const z = cam.position.z;
+    souris.f += (e.souris.actif - souris.f) * Math.min(1, dt * 4);
+    pt.set(e.souris.x, e.souris.y); ray.setFromCamera(pt, cam);
+    G.forEach((q, i) => {
+      const d = z - q.z; q.visible = d > -1.2 && d < 46; if (!q.visible) return;
+      if (i === 0) q.u.uO.value = e.ouvert; else { const tomb = ss(14.6, 8.8, d), o = ss(6.6, 2.0, d); q.u.uD.value = tomb; q.u.uO.value = o; q.u.uElan.value = e.vitesse; }
+      plan.constant = -q.z; if (d < 14 && ray.ray.intersectPlane(plan, hit)) U.uSouris.value.set(hit.x - q.u.uX.value, souris.f);
+    });
+    grand.visible = z > -9; grand.monter(e.monte);
+    const od = z - ec.z; ec.visible = od > -1 && od < 42; ec.u.uD.value = 1 - Math.pow(1 - ss(25, 18.2, od), 2); ec.u.uO.value = ss(7, 1.8, od);
+    const veut = ec.visible && od < 34; if (veut && !joue) { if (!video.src) video.src = '/m/film/defile.mp4'; video.play().catch(() => {}); joue = true; } if (!veut && joue) { video.pause(); joue = false; }
+    // silhouettes walk the runway towards you, one after the other
+    const debut = zE + 1.2, course = 16.2, pas = 3.7, av = e.defile * (course + pas * (defile.length - 1) + 1.5); let actif = -1, best = 99;
+    defile.forEach((s, i) => {
+      const p = av - i * pas; s.visible = p > -2.4 && p < course + 3 && Math.abs(z - ec.z) < 40 && !masques.has(s.nom); if (!s.visible) return;
+      const zz = debut + p, cote = i % 2 ? 1 : -1, ecart = haut ? mix(0.12, 0.62, ss(3, 12, p)) + ss(10.6, 15, p) * 1.9 : mix(0.35, 1.0, ss(2, 10, p)) + ss(11.4, 15.6, p) * 2.0;
+      s.position.set(px(zz) + cote * ecart + (haut ? 0 : 1.15 * ss(1, 9, p)), Math.abs(Math.sin(p * 1.9)) * 0.018, zz); s.u.uA.value = ss(-2, 0.6, p) * (1 - ss(course - 0.8, course + 2.4, p)); s.rotation.z = Math.sin(p * 1.9) * 0.006;
+      const q = Math.abs(p - (haut ? 10.6 : 10.8)); if (q < best) { best = q; actif = i; }
+    });
+    e.actif = e.defile > 0.01 && e.defile < 0.995 ? actif : -1;
+    for (const q of [fl, fv]) { q.visible = Math.abs(z - Z.fleurs) < 42; q.u.uOuv.value = e.fleurs; }
+    hoops.forEach((q, i) => { q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.07; q.rotation.z = Math.sin(t * 0.42 + i) * 0.025; });
+    po.visible = z < -112; po.u.uA.value = e.portrait;
+    for (const b of objets) { b.visible = z < -110; b.position.y = b.o[0] + Math.sin(t * b.o[2] + b.o[1]) * 0.16; b.rotation.y += dt * b.o[2] * 0.4; b.rotation.x += dt * 0.1; }
+    for (const m of rub) m.visible = z - m.z < 48 && z > m.z - m.long - 2; metre.visible = z < -112;
+    for (const k of ['seuil', 'royal', 'vigne', 'bogolan']) S[k].visible = !masques.has(S[k].nom) && z > S[k].position.z - 0.5 && z - S[k].position.z < 44;
+    cor.visible = S.royal.visible; arc.children.forEach((a) => { a.visible = z > a.z - 1 && z - a.z < 40; });
+    // needle leads by a few metres; the thread is drawn behind it
+    const but = Math.max(-168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
+    const u = fil.tz(zFil); fil.u.uFin.value = u; fil.courbe.getPointAt(u, tmp); fil.courbe.getTangentAt(u, tan); aig.position.copy(tmp).addScaledVector(tan, aig.L); aig.lookAt(tmp); aig.visible = fil.m.visible = e.ouvert > 0.02;
+    r.render(scene, cam);
+  }
+  return { r, cam, taille, maj, pret, tis, scene, video, essentiels: [T + 'lettres.webp', T + 'ikat.webp', T + 'triangles.webp', T + 'vigne.webp', T + 'terre.webp', C + 'vert-or.webp'], noms: liste.map((l) => l[0]), masques, attente };
+}

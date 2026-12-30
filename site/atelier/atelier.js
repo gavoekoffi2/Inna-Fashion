@@ -1,3 +1,5 @@
+// The workshop: clients, measurements, orders, requests, creations. Started from the maison's first version, wired to the online notebook.
+import { reduire } from '../js/demande.js'
 const $ = (s, root = document) => root.querySelector(s)
 const access = $('#access'), shell = $('#shell'), rail = $('#rail'), main = $('#main')
 const sheet = $('#sheet'), notice = $('#notice')
@@ -75,13 +77,13 @@ const box = (heading,body,action='') => `<section class="paper pad stack"><div c
 const empty = (symbol, heading, hint='', actions='') => `<div class="empty">${icon(symbol)}<strong>${e(heading)}</strong><p class="small">${e(hint)}</p>${actions}</div>`
 const listItem = (url, prefix, heading, description, tags='') => `<a class="item" href="${e(url)}">${prefix}<span class="grow"><span class="title">${e(heading)}</span>${description ? `<small>${e(description)}</small>` : ''}${tags}</span>${icon('next')}</a>`
 const rows = items => `<dl>${Object.entries(items).filter(([,v]) => v || v===0).map(([k,v])=>`<div${String(v).length>23 || String(v).includes('@') ? ' class="full"' : ''}><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`
-const mediaUrl = (m, suffix='') => `/api/media/${enc(m.id)}${suffix}`
+const mediaUrl = (m, suffix='') => m.src ? (suffix === '/thumb' ? m.thumb : m.src) : `/api/media/${enc(m.id)}${suffix}`
 const mediaFigure = (m,label='Photo') => m.type === 'video' ? `<video src="${mediaUrl(m)}" controls preload="metadata" playsinline></video>` : `<img src="${mediaUrl(m)}" alt="${e(label)}" loading="lazy">`
 function previews(media=[], allowExport=false) {
   return `<div class="preview">${media.map((m,i) => `<figure>
     ${m.type==='video' ? mediaFigure(m) : `<a href="${mediaUrl(m)}" target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo ${i+1}">${mediaFigure(m,'Photo '+(i+1))}</a>`}
     ${allowExport ? `<a class="btn" href="${mediaUrl(m,'/export')}" download>${icon('download')}WhatsApp</a>` : ''}
-    <a class="txt" href="${mediaUrl(m,'/original')}" download>${icon('download')}Original</a></figure>`).join('')}</div>`
+    ${allowExport ? '' : `<a class="txt" href="${mediaUrl(m,'/export')}" download>${icon('download')}Télécharger</a>`}</figure>`).join('')}</div>`
 }
 
 function notify(text,fail=false) {
@@ -111,7 +113,7 @@ async function api(url, data, method = data === undefined ? 'GET' : 'POST') {
   if (!response.ok) {
     const err = new Error(value.error || 'Cette opération a échoué. Réessayez.')
     err.status = response.status
-    if (response.status === 401 && !['login','password','gift'].includes(url)) {
+    if (response.status === 401 && !(['login','password','gift','ia'].includes(url) || url.endsWith('/restore'))) {
       lock(state ? 'Votre session a expiré. Reconnectez-vous.' : '')
     }
     throw err
@@ -140,7 +142,7 @@ function lock(message='') {
   access.hidden = false
   notice.textContent = ''
   access.innerHTML = `<main class="auth">
-    <img src="/gf.svg" width="72" height="72" alt="Grâce Fashion">
+    <img src="/marque.svg" width="72" height="72" alt="Grâce Fashion">
     <h1>L’atelier</h1><p class="muted">Espace privé de Grâce Fashion</p>
     <form class="stack" id="login" method="post">
       <input type="hidden" name="username" value="atelier" autocomplete="username">
@@ -167,7 +169,7 @@ function lock(message='') {
 function navigation(section) {
   const n = state.requests.filter(r => r.status === 'new').length
   const current = name => section === name ? 'aria-current="page"' : ''
-  rail.innerHTML = `<a class="brand" href="#accueil"><img src="/gf.svg" alt="" width="42" height="42"><div><strong>Grâce Fashion</strong><span>Atelier privé</span></div></a>
+  rail.innerHTML = `<a class="brand" href="#accueil"><img src="/marque.svg" alt="" width="42" height="42"><div><strong>Grâce Fashion</strong><span>Atelier privé</span></div></a>
     <nav aria-label="Atelier">${nav.map(([key,symbol,label]) => `<a href="#${key}" ${current(key)}>${icon(symbol)}${label}${key==='demandes' && n ? `<span class="count">${n}</span>` : ''}</a>`).join('')}</nav>
     <div class="rail-end">
       <button type="button" data-action="refresh" aria-label="Actualiser">${icon('refresh')}<span>Actualiser</span></button>
@@ -302,6 +304,7 @@ function clients(c) {
   const orders = recent(state.orders.filter(o=>o.clientId===c.id))
   return back('#clients','Carnet') + title(c.name,button('client-edit','Modifier','edit',c.id),'Fiche client')+
     `<div class="cols"><div class="stack">
+      ${Object.values(state.ia).some(f=>f.source) ? box('Avant le rendez-vous',`<div id="resume" class="stack resume"><p class="muted small">Un résumé des mesures, commandes et préférences. Le nom et le numéro ne sont pas envoyés.</p></div>${button('resume','Préparer le résumé','edit',c.id)}`) : ''}
       ${box('Coordonnées', rows({Téléphone:c.phone,Courriel:c.email,Adresse:c.address,Notes:c.notes}) + contactButtons(c,'client'))}
       ${panel('Commandes',orders.map(orderRow).join('') || empty('hanger','Aucune commande'),button('order-client','Créer','plus',c.id,'txt'))}
       ${box('Modèles et photos',`<p class="pre">${e(c.models || 'Aucun modèle renseigné.')}</p>`+previews(c.media),button('client-edit','Compléter','camera',c.id,'txt'))}
@@ -391,13 +394,12 @@ function creations(c) {
         <div class="actions">${c.published?button('toggle','Masquer sur le site','lock',c.id):
           (c.category==='À vérifier' || !cover ? button('creation-edit','Compléter la fiche','edit',c.id):button('toggle','Publier sur le site','open',c.id,'btn primary'))}
         </div>`)}
-      ${box('Photos et vidéos',`<p class="muted small">Téléchargez une copie pour WhatsApp ou gardez l’original à titre privé.</p>${previews(c.media,true)}`)}
+      ${box('Photos et vidéos',`<p class="muted small">Téléchargez une copie prête à envoyer sur WhatsApp.</p>${previews(c.media,true)}`)}
     </div>
     ${box('Couverture',cover?`<div class="cover">${mediaFigure(cover,c.title)}</div>` : '<p class="muted">À choisir en modifiant la fiche.</p>',button('creation-edit','Choisir','camera',c.id,'txt'))}
     </div>`
 }
 const giftStep = n => ['Premier essai','Deuxième essai','Présentation finale','Présentation terminée'][n] || 'Terminé'
-const fileSize = n => (n<1024*1024? (n/1024).toFixed(0)+' Ko':(n/1024/1024).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mo')
 function settings() {
   const n = state.gift.used
   const backups = state.backups || []
@@ -409,13 +411,17 @@ function settings() {
         ${n<3 ? `<p class="small">Seule l’ouverture volontaire de l’écrin consomme un passage. Chaque nouveau lien remplace le précédent.</p>
         ${button('gift','Préparer le lien privé','gift','','btn primary')}` : '<p class="hint">Les entrées se font désormais directement sur le site.</p>'}
         ${button('refresh','Actualiser le compteur','refresh','','txt')}`)}
+      ${box('Contact WhatsApp',`<p>${state.whatsapp?`Les visiteurs écrivent au <strong>+${e(state.whatsapp)}</strong>.`:'Les visiteurs écrivent au numéro prévu à la création du site.'}</p>${button('contact','Changer le numéro','chat')}`)}
+      ${box('Intelligence artificielle',`<p class="muted">Elle conseille les visiteurs dans le formulaire et prépare vos rendez-vous. Si le premier service tombe, le second prend le relais.</p>
+        ${Object.values(state.ia).map((f,i)=>`<div class="spread rule"><strong>${i+1}. ${e(f.nom)}</strong>${f.source?pill('Branché','sage'):pill('Sans clé','amber')}</div>`).join('')}
+        ${button('ia','Gérer les clés','lock','','btn primary')}`)}
       ${box('Demandes',`<p class="muted">Le lien du formulaire reste le même pour toutes les demandes.</p>${button('form-link','Afficher le lien','link')}`)}
     </div><div class="stack">
-      ${box('Sauvegardes',`<p>Les archives regroupent les données de l’atelier et ses médias.</p>
-        <p class="hint">Ces fichiers contiennent des données privées. Conservez une copie chiffrée hors de l’appareil. Aucun envoi en ligne depuis cette page.</p>
+      ${box('Sauvegardes',`<p>Le carnet est copié chaque jour, automatiquement. Les trente dernières copies sont gardées en ligne.</p>
+        <p class="hint">Une copie contient les fiches, les mesures et les commandes. Les photos restent dans l’atelier en ligne. Gardez les fichiers téléchargés en lieu sûr.</p>
         ${button('backup','Sauvegarder maintenant','download','','btn primary')}`)}
-      ${panel('Archives',backups.map(b=>`<a class="item" href="/api/backups/${enc(b.name)}" download>
-        <span class="grow"><span class="title">${e(date(b.date,true))}</span><small>${e(fileSize(b.size))} · Télécharger</small></span>${icon('download')}</a>`).join('') || empty('download','Aucune archive disponible'))}
+      ${panel('Archives',backups.map(b=>`<div class="item"><a class="grow" href="/api/backups/${enc(b.name)}" download>
+        <span class="title">${e(date(b.name.slice(0,24).replace(/T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z/,'T$1:$2:$3.$4Z'),true))}</span><small>Télécharger la copie</small></a>${button('restore','Revenir à cette copie','refresh',b.name,'txt')}</div>`).join('') || empty('download','Aucune archive disponible'))}
     </div></div>`
 }
 const pages = {accueil:home, demandes:requests, commandes:orders, clients, creations, reglages:settings,
@@ -468,11 +474,11 @@ sheet.addEventListener('cancel',ev=>{ if (saving) ev.preventDefault() })
 sheet.addEventListener('close',()=>{ if (!sheet.open) sheet.replaceChildren() })
 const confirmAction = (heading, text, label, action) => modal(heading,`<p>${e(text)}</p>`,label,action)
 function mediaInput(video=false,kind='') {
-  if (kind==='film') return '<label>Ajouter une vidéo du défilé<input type="file" name="files" accept="video/mp4"><small>MP4 · 80 Mo maximum · muet après import</small></label>'
-  if (kind==='portrait') return '<label>Ajouter un portrait de la créatrice<input type="file" name="files" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG ou WebP · 16 Mo maximum</small></label>'
+  if (kind==='film') return '<label>Ajouter une vidéo du défilé<input type="file" name="files" accept="video/mp4"><small>MP4 · 60 Mo maximum</small></label>'
+  if (kind==='portrait') return '<label>Ajouter un portrait de la créatrice<input type="file" name="files" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG ou WebP</small></label>'
   return `<label>Ajouter ${video?'des photos ou des vidéos':'des photos de référence'}
     <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp${video?',video/mp4':''}">
-    <small>JPEG, PNG ou WebP · 16 Mo par photo${video?' · MP4 muet après import, 80 Mo par vidéo':''}</small></label>`
+    <small>JPEG, PNG ou WebP · photos allégées sur cet appareil avant l’envoi${video?' · MP4 jusqu’à 60 Mo':''}</small></label>`
 }
 const uploads = new WeakMap()
 async function upload(data) {
@@ -480,14 +486,27 @@ async function upload(data) {
   const media = []
   for (const file of files) {
     const isVideo = file.type==='video/mp4'
-    if (file.size > (isVideo?80:16)*1024*1024) throw new Error('Fichier trop volumineux. Vérifiez la taille des médias.')
+    if (file.size > (isVideo?60:40)*1024*1024) throw new Error('Fichier trop volumineux. Vérifiez la taille des médias.')
   }
   for (const file of files) {
     $('button[type=submit]',sheet).textContent = `Import ${media.length+1} sur ${files.length}…`
     if (!uploads.has(file)) {
-      const fd = new FormData()
-      fd.set('file',file)
-      uploads.set(file,await api('upload',fd))
+      if (file.type==='video/mp4') {
+        const part = 3.5*1024*1024
+        let film = {id:''}
+        for (let i=0; i*part<file.size; i++) {
+          const fd = new FormData()
+          fd.set('i',i); fd.set('taille',file.size); fd.set('id',film.id)
+          fd.set('part',file.slice(i*part,(i+1)*part),'partie')
+          film = await api('film',fd)
+        }
+        uploads.set(file,film)
+      } else {
+        const fd = new FormData()
+        fd.set('file',await reduire(file,2000,.88),'photo.jpg')
+        fd.set('thumb',await reduire(file,640,.8),'petite.jpg')
+        uploads.set(file,await api('upload',fd))
+      }
     }
     media.push(uploads.get(file))
   }
@@ -564,7 +583,7 @@ function acceptRequest(r) {
     select('clientId','Associer à une fiche',[['','Créer un nouveau client'],...clientsList()],match?.id || '')+
     `<fieldset class="stack" id="new-client">${clientFields(r)}</fieldset>
     <h3 class="rule">Commande</h3>`+
-    commonOrderFields({title:(r.wish||'').slice(0,200),due:r.date,notes:note})+
+    commonOrderFields({title:(/Modèle repéré : (.+)/.exec(r.notes||'')?.[1] || r.wish || '').slice(0,90),due:r.date,notes:note})+
     firstAppointment()+`<p class="small muted">La photo d’inspiration sera jointe à la commande si elle a été fournie.</p>`,
     'Valider et créer la commande',async data=>{
       const clientId = get(data,'clientId')
@@ -615,7 +634,7 @@ function editCreation(c={}) {
     `<fieldset id="cover-field"><legend>Choisir la couverture</legend><div class="preview" id="covers"></div></fieldset>
     <div>${!special?check('featured','Mettre en avant sur l’accueil',c.featured):''}
     ${check('published',c.published?'Garder la création publiée':'Publier sur le site',c.published)}</div>
-    <p class="hint">La publication rend tous les visuels de la fiche accessibles sur le site. Vérifiez l’origine et les autorisations. Les originaux restent privés.</p>`,
+    <p class="hint">La publication rend tous les visuels de la fiche accessibles sur le site. Vérifiez l’origine et les autorisations. </p>`,
     'Enregistrer la création',async data=>{
       const published = data.has('published')
       const category = special?c.category:get(data,'category')
@@ -710,6 +729,37 @@ function password() {
       await refresh('','Mot de passe modifié.')
     })
 }
+function contact() {
+  modal('Numéro WhatsApp du site',input('whatsapp','Numéro avec indicatif',state.whatsapp?'+'+state.whatsapp:'','tel','placeholder="+228 …"')+'<p class="hint">Ce numéro est public. Laissez vide pour garder celui prévu à la création du site.</p>',
+    'Enregistrer',async data=>{
+      await api('contact',{whatsapp:get(data,'whatsapp')})
+      await refresh('','Numéro enregistré.')
+    })
+}
+const verdict = {ok:'fonctionne', refusee:'refusée par le service, vérifiez-la', injoignable:'enregistrée, mais le service ne répond pas'}
+function cles() {
+  const etat = f => f.source==='netlify' ? 'Fournie par l’hébergeur' : f.source ? 'Une clé est enregistrée. Laissez vide pour la garder.' : 'Aucune clé pour le moment.'
+  modal('Clés d’intelligence artificielle',
+    Object.entries(state.ia).map(([k,f],i)=>`<div class="stack tight">${input(k,`Clé ${f.nom} · ${i?'relais':'premier choix'}`,'','password','autocomplete="off" spellcheck="false" maxlength="300"')}<small>${e(etat(f))}</small>${f.source==='atelier'?check('retirer-'+k,'Retirer cette clé'):''}</div>`).join('')+
+    input('password','Confirmez votre mot de passe','','password','required autocomplete="current-password"')+
+    '<p class="hint">Les clés sont chiffrées sur le serveur et ne s’affichent plus jamais. Les noms, numéros et adresses sont retirés avant chaque envoi. Selon leur formule, ces services peuvent conserver les textes reçus.</p>',
+    'Enregistrer et tester',async data=>{
+      const envoi = {password:data.get('password')}
+      for (const k of Object.keys(state.ia)) { if (data.has('retirer-'+k)) envoi[k]=null; else if (get(data,k)) envoi[k]=get(data,k) }
+      const {essai} = await api('ia',envoi)
+      const bilan = Object.entries(essai).map(([k,v])=>`${state.ia[k].nom} : ${verdict[v]}.`).join(' ')
+      await refresh('',bilan || 'Réglages enregistrés.')
+    })
+}
+async function resume(c) {
+  const zone = $('#resume')
+  zone.innerHTML = '<p class="muted">Lecture de la fiche…</p>'
+  try {
+    const r = await api(`clients/${enc(c.id)}/resume`,{})
+    const liste = (nom,l) => l.length ? `<div><h3>${nom}</h3><ul>${l.map(x=>`<li>${e(x)}</li>`).join('')}</ul></div>` : ''
+    zone.innerHTML = `<p>${e(r.essentiel)}</p>${liste('Préférences',r.preferences)}${liste('À surveiller',r.attention)}${liste('À demander',r.questions)}<p class="hint">Brouillon préparé par ${e(r.par)}. Vérifiez chaque mesure dans la fiche.</p>`
+  } catch (err) { zone.innerHTML = `<p class="error">${e(err.message)}</p>` }
+}
 function chat(person,o,r) {
   const appointment = o && (o.appointments||[]).filter(a=>!a.done&&a.date.slice(0,10)>=day()).sort((a,b)=>a.date.localeCompare(b.date))[0]
   const templates = [
@@ -748,10 +798,17 @@ async function execute(action,id) {
       lock(''); break
     case 'password': password(); break
     case 'gift': await gift(); break
-    case 'backup': confirmAction('Nouvelle sauvegarde','La création de cette archive peut prendre quelques instants.','Créer l’archive',async()=>{
+    case 'backup': confirmAction('Nouvelle sauvegarde','Une copie du carnet sera ajoutée à la liste.','Créer la copie',async()=>{
       await api('backups',{})
       await refresh('','Sauvegarde créée.')
     }); break
+    case 'restore': modal('Revenir à cette copie',`<p>Les fiches, commandes, demandes et créations reprendront l’état de cette copie. L’état actuel est d’abord sauvegardé.</p>`+input('password','Confirmez votre mot de passe','','password','required autocomplete="current-password"'),'Revenir à cette copie',async data=>{
+      await api(`backups/${enc(id)}/restore`,{password:data.get('password')})
+      await refresh('','Copie rétablie.')
+    }); break
+    case 'ia': cles(); break
+    case 'contact': contact(); break
+    case 'resume': await resume(c); break
     case 'accept': acceptRequest(r); break
     case 'archive': confirmAction('Archiver la demande','La demande restera consultable dans les archives. Aucune commande ne sera créée.','Archiver',async()=>{
       await api(`requests/${enc(id)}/archive`,{rev:r.rev})
