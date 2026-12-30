@@ -14,6 +14,7 @@ services:
       HOTE: 0.0.0.0
       PORT: "3000"
       DONNEES: /donnees
+      STUDIO_URL: http://grace-studio:8000/
     volumes:
       - /opt/grace-fashion/dist:/app/dist:ro
       - /opt/grace-fashion/lib:/app/lib:ro
@@ -23,7 +24,7 @@ services:
       - ./lien-essai.mjs:/app/lien-essai.mjs:ro
     read_only: true
     mem_limit: 256m
-    networks: [web]
+    networks: [web, studio]
     labels:
       - traefik.enable=true
       - traefik.docker.network=web
@@ -33,4 +34,7 @@ services:
       - traefik.http.services.grace-fashion-essai.loadbalancer.server.port=3000
 networks:
   web:
+    external: true
+  studio:
+    name: grace-studio
     external: true

@@ -63,6 +63,8 @@ Variables Netlify, toutes secrètes :
 
 ## À faire ou à confirmer
 
+- **Détourage automatique** (VPS seulement) : conteneur `grace-studio` (`vps/studio/`, modèle IS-Net, Apache 2.0), sans accès à Internet, environ 0,8 Go de mémoire pendant 6 à 10 s par photo. Chaque photo ajoutée à une création est détourée et posée sur le fond sable ; l'original est gardé et se remet d'un geste dans la fiche. Si le contour est douteux ou le sujet coupé, la photo reste telle quelle. Les 3 dernières créations publiées se tiennent debout dans l'étape « Nouveautés ». Après une modification de `vps/studio/` : copier le dossier dans `/opt/grace-fashion/studio`, puis `docker compose up -d --build grace-studio`. Dans la commande de vérification, ne toucher qu'aux conteneurs `grace-*`.
+- La copie d'essai a le même mot de passe de départ que l'atelier principal et `CADEAU_ILLIMITE=1`.
 - **Avant de remettre le cadeau** : les ouvertures sont illimitées depuis le 30 décembre 2026 (démonstrations). Retirer `CADEAU_ILLIMITE=1` de `/opt/grace-fashion/.env` sur le VPS, puis `docker compose up -d`.
 - Accord des personnes photographiées avant une diffusion large. Trois pièces publiées viennent de photos « à vérifier » chez Codex : tenue cuivrée (photo 8), vert graphique (38 et 39) et bleu lagon (40).
 - « Duo fleuri » montre les deux jeunes sœurs de la créatrice en entier, à la demande du commanditaire (30 décembre 2026) : accord de leurs parents à confirmer.

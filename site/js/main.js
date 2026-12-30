@@ -39,8 +39,8 @@ async function recentes() {
   const attendre = (p, ms) => Promise.race([p, new Promise((k) => setTimeout(k, ms))]), v = await attendre(maison, 3000);
   const arret = $('#nouveautes'), repere = $('.rail [href="#nouveautes"]').parentElement;
   const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.media.length).slice(0, 3).map((q) => {
-    const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = m.src;
-    return attendre(i.decode().then(() => ({ src: m.src, ratio: i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
+    const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = m.src; const d = m.coupe && new Image(); if (d) d.src = m.coupe; // cut out by the studio: stands on the road, without a frame
+    return attendre(Promise.all([i.decode(), d && d.decode()]).then(() => ({ src: m.coupe || m.src, coupe: !!m.coupe, bas: !!m.bas, ratio: m.coupe ? m.ratio : i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
   }))).filter(Boolean);
   if (!liste.length) { arret.remove(); repere.remove(); return liste; }
   $('.tableaux', arret).append(...liste.map((l) => l.img)); arret.hidden = repere.hidden = false; return liste;

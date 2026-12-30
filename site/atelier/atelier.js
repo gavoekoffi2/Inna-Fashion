@@ -77,12 +77,12 @@ const box = (heading,body,action='') => `<section class="paper pad stack"><div c
 const empty = (symbol, heading, hint='', actions='') => `<div class="empty">${icon(symbol)}<strong>${e(heading)}</strong><p class="small">${e(hint)}</p>${actions}</div>`
 const listItem = (url, prefix, heading, description, tags='') => `<a class="item" href="${e(url)}">${prefix}<span class="grow"><span class="title">${e(heading)}</span>${description ? `<small>${e(description)}</small>` : ''}${tags}</span>${icon('next')}</a>`
 const rows = items => `<dl>${Object.entries(items).filter(([,v]) => v || v===0).map(([k,v])=>`<div${String(v).length>23 || String(v).includes('@') ? ' class="full"' : ''}><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`
-const mediaUrl = (m, suffix='') => m.src ? (suffix === '/thumb' ? m.thumb : m.src) : `/api/media/${enc(m.id)}${suffix}`
+const mediaUrl = (m, suffix='') => m.coupe && suffix==='/export' ? m.src+'-export' : m.src ? (suffix === '/thumb' ? m.thumb : m.src) : `/api/media/${enc(m.id)}${suffix}`
 const mediaFigure = (m,label='Photo') => m.type === 'video' ? `<video src="${mediaUrl(m)}" controls preload="metadata" playsinline></video>` : `<img src="${mediaUrl(m)}" alt="${e(label)}" loading="lazy">`
 function previews(media=[], allowExport=false) {
   return `<div class="preview">${media.map((m,i) => `<figure>
     ${m.type==='video' ? mediaFigure(m) : `<a href="${mediaUrl(m)}" target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo ${i+1}">${mediaFigure(m,'Photo '+(i+1))}</a>`}
-    ${allowExport ? `<a class="btn" href="${mediaUrl(m,'/export')}" download>${icon('download')}WhatsApp</a>` : ''}
+    ${allowExport ? `<a class="btn" href="${mediaUrl(m,'/export')}" download>${icon('download')}WhatsApp</a>${m.studio==='attente'?'<small role="status">Fond studio en préparation…</small>':m.studio==='oui'?button('studio',m.original?'Mettre le fond studio':'Reprendre la photo d’origine','camera',m.id+':'+(m.original?0:1),'txt'):m.studio==='non'?'<small>Photo gardée telle quelle</small>':''}` : ''}
     ${allowExport ? '' : `<a class="txt" href="${mediaUrl(m,'/export')}" download>${icon('download')}Télécharger</a>`}</figure>`).join('')}</div>`
 }
 
@@ -181,8 +181,19 @@ function navigation(section) {
       <button type="button" data-action="logout" aria-label="Déconnexion">${icon('exit')}<span>Déconnexion</span></button>
     </div>`
 }
+// While the studio prepares a photo, look again every few seconds so it appears by itself.
+let veille = 0
+function surveiller() {
+  clearTimeout(veille)
+  if (!state?.creations.some(c=>c.media.some(m=>m.studio==='attente'))) return
+  veille = setTimeout(async()=>{
+    if (!state || sheet.open || saving || document.hidden || !location.hash.startsWith('#creations/')) return surveiller()
+    try { state = await api('atelier'); if (!sheet.open && !saving) render(true) } catch { surveiller() }
+  },6000)
+}
 function render(stay = false) {
   if (!state) return
+  surveiller()
   filterState = null
   const [section,id] = location.hash.slice(1).split('/')
   const current = Object.hasOwn(pages,section) ? section : 'accueil'
@@ -849,6 +860,7 @@ async function execute(action,id) {
     case 'chat-request': chat(r,null,r); break
     case 'chat-order': chat(clientFor(o),o); break
     case 'creation-edit': editCreation(piece); break
+    case 'studio': await api(`media/${enc(key)}/studio`,{original:index==='1'}); await refresh('',index==='1'?'Photo d’origine remise.':'Fond studio remis.'); break
     case 'toggle':
       confirmAction(piece.published?'Masquer cette création':'Publier cette création',
         piece.published?'Cette création ne sera plus visible sur le site.':'Tous les visuels de cette fiche seront visibles sur le site. Confirmez que vous avez les autorisations nécessaires.',

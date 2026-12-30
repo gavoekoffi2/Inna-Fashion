@@ -6,6 +6,7 @@ const MDP = 'essai-' + Math.random().toString(36).slice(2), O = 'https://essai.t
 async function monde(etat = {}) {
   const dossier = await mkdtemp(join(tmpdir(), 'grace-')), appels = [];
   const fetcher = async (url, o = {}) => {
+    if (url === 'http://studio/') { appels.push({ f: 'studio' }); if (etat.studio === 'panne') return new Response('{}', { status: 500 }); const x = pix.toString('base64'); return Response.json(etat.studio === 'non' ? { ok: false } : { ok: true, ratio: 0.4, bas: true, fond: x, mini: x, coupe: x }); }
     const f = url.includes('groq') ? 'groq' : 'gemini'; appels.push({ f, url, corps: o.body, cle: o.headers.authorization }); if (etat[f] === 'mort') throw new TypeError('réseau'); if (etat[f]) return new Response('{}', { status: etat[f] });
     if (url.endsWith('/models')) return Response.json({ data: (f === 'groq' ? ['whisper-large', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'] : ['models/gemini-9-pro', 'models/gemini-3.1-flash-lite', 'models/gemini-3.8-flash']).map((id) => ({ id })) });
     return Response.json({ choices: [{ message: { content: etat.reponse || JSON.stringify({ message: 'Bonjour', choix: [{ id: 'bleu-royal', pourquoi: 'Broderie' }, { id: 'inconnu' }, { id: 'bleu-royal' }], demande: 'Une tunique', essentiel: 'Résumé', attention: ['Solde dû'] }) } }] });
@@ -13,7 +14,7 @@ async function monde(etat = {}) {
   const api = creerApi({ coffre: await coffreLocal(dossier), env: { ATELIER_ACCES: hacher(MDP), ...etat.env }, fetcher }); let cookie = '', csrf = '';
   const va = async (m, chemin, corps, h = {}) => { const form = corps instanceof FormData; const r = await api(new Request(O + chemin, { method: m, headers: { origin: O, cookie, 'x-csrf': csrf, ...(corps && !form ? { 'content-type': 'application/json' } : {}), ...h }, body: corps ? (form ? corps : JSON.stringify(corps)) : undefined }), etat.ip || '1.1.1.1'); const c = r.headers.get('set-cookie'); if (c) cookie = c.split(';')[0]; const t = r.headers.get('content-type') || ''; return { s: r.status, r, v: t.includes('json') && !r.headers.get('content-disposition') ? await r.json() : null }; };
   const entrer = async (p = MDP) => { const r = await va('POST', '/api/login', { password: p }); if (r.s === 200) csrf = (await va('GET', '/api/atelier')).v.csrf; return r; };
-  return { va, entrer, dossier, appels, etat, sortir: () => { cookie = ''; } };
+  return { api, va, entrer, dossier, appels, etat, sortir: () => { cookie = ''; } };
 }
 const demande = (x = {}) => { const f = new FormData(); for (const [k, v] of Object.entries({ name: 'Afi Mensah', phone: '+228 90 00 00 00', wish: 'Une robe', piece: 'Bleu royal', website: '', ...x })) f.set(k, v); return f; };
 
@@ -63,4 +64,15 @@ test('film in parts, range requests, restore', async () => {
   const m = await monde(); await m.entrer(); const P = 3.5 * 1024 * 1024, film = Buffer.alloc(P + 5000, 7); film.write('ftyp', 4, 'latin1'); let id = ''; for (let i = 0; i < 2; i++) { const f = new FormData(); f.set('i', i); f.set('taille', film.length); f.set('id', id); f.set('part', new Blob([film.subarray(i * P, (i + 1) * P)])); const r = await m.va('POST', '/api/film', f); assert.equal(r.s, 200); id = r.v.id; }
   const r = await m.va('GET', '/api/media/' + id, null, { range: 'bytes=100-199' }); assert.equal(r.s, 206); assert.equal((await r.r.arrayBuffer()).byteLength, 100); assert.equal((await (await m.va('GET', '/api/media/' + id)).r.arrayBuffer()).byteLength, film.length);
   await m.va('POST', '/api/clients', { name: 'Gardée', phone: '1' }); await m.va('POST', '/api/backups', {}); const nom = (await m.va('GET', '/api/atelier')).v.backups.find((b) => b.name.includes('main')).name; await m.va('POST', '/api/clients', { name: 'Après', phone: '1' }); assert.equal((await m.va('POST', `/api/backups/${nom}/restore`, { password: MDP })).s, 200); assert.deepEqual((await m.va('GET', '/api/atelier')).v.clients.map((c) => c.name), ['Gardée']);
+});
+
+test('new photos go through the studio, the original stays one gesture away, a failure changes nothing', async () => {
+  const m = await monde({ env: { STUDIO_URL: 'http://studio/', STUDIO_PAUSE: 0 } }); await m.entrer(); const attendre = () => m.api.detourer();
+  const envoyer = async (published = true) => { const f = new FormData(); f.set('file', new Blob([pix]), 'a.jpg'); const id = (await m.va('POST', '/api/upload', f)).v.id; assert.equal((await m.va('POST', '/api/creations', { title: 'Neuve', category: 'Femme', media: [{ id }], published })).s, 201); await attendre(); return id; };
+  const vu = async (id) => (await m.va('GET', '/api/catalogue')).v.pieces.flatMap((p) => p.media).find((x) => x.id === id);
+  const id = await envoyer(); let v = await vu(id); assert.equal(v.src, `/visuel/${id}/studio`); assert.equal(v.bas, true); for (const x of [v.src, v.thumb, v.coupe]) assert.equal((await m.va('GET', x)).s, 200);
+  assert.equal((await m.va('POST', `/api/media/${id}/studio`, { original: true })).s, 200); v = await vu(id); assert.equal(v.src, `/visuel/${id}`); assert.equal(v.coupe, undefined);
+  m.etat.studio = 'non'; const b = await envoyer(); assert.equal((await vu(b)).src, `/visuel/${b}`); assert.equal((await m.va('GET', `/visuel/${b}/studio`)).s, 404);
+  m.etat.studio = 'panne'; const n = m.appels.filter((x) => x.f === 'studio').length, c = await envoyer(); assert.equal((await vu(c)).src, `/visuel/${c}`); assert.equal(m.appels.filter((x) => x.f === 'studio').length, n + 3);
+  const cache = await envoyer(false); assert.equal((await m.va('GET', `/visuel/${cache}/coupe`)).s, 404); const nb = m.appels.length; await m.va('POST', '/api/clients', { name: 'X' }); await attendre(); assert.equal(m.appels.length, nb);
 });

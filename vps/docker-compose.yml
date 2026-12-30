@@ -15,6 +15,7 @@ services:
       HOTE: 0.0.0.0
       PORT: "3000"
       DONNEES: /donnees
+      STUDIO_URL: http://grace-studio:8000/
     volumes:
       - ./dist:/app/dist:ro
       - ./lib:/app/lib:ro
@@ -23,7 +24,7 @@ services:
       - ./donnees:/donnees
     read_only: true
     mem_limit: 256m
-    networks: [web]
+    networks: [web, studio]
     labels:
       - traefik.enable=true
       - traefik.docker.network=web
@@ -31,6 +32,22 @@ services:
       - traefik.http.routers.grace-fashion.entrypoints=websecure
       - traefik.http.routers.grace-fashion.tls.certresolver=letsencrypt
       - traefik.http.services.grace-fashion.loadbalancer.server.port=3000
+  # Cuts out new photos. No way in or out except from the two sites; memory is only used while a photo is processed.
+  grace-studio:
+    build: ./studio
+    image: grace-studio
+    container_name: grace-studio
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1800m
+    cpus: 1
+    networks: [studio]
 networks:
   web:
     external: true
+  studio:
+    name: grace-studio
+    internal: true

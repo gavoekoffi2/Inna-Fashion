@@ -80,6 +80,10 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   // --- the newest pieces from the workshop, assembled strip by strip as you arrive ---
   const zn = Z.nouveautes, nb = nouveautes.length, tableaux = nouveautes.map((p, i) => {
     const pas = haut ? [0, 1.12, 0.88][nb - 1] : [0, 1.9, 1.62][nb - 1], large = haut ? [1.9, 1.02, 0.82][nb - 1] : [2.3, 1.7, 1.45][nb - 1]; // a wide photo shrinks instead of covering its neighbour
+    if (p.coupe) { // a silhouette; one photographed to the waist rises from a crown of satin
+      const larg = haut ? [2.1, 1.12, 0.92][nb - 1] : [2.6, 1.9, 1.7][nb - 1], hs = Math.min((haut ? [2.3, 1.95, 1.75] : [2.35, 2.25, 2.15])[nb - 1] * (p.bas ? 0.8 : 1), larg / p.ratio), dx = (haut ? 0 : 1.7) + (i - (nb - 1) / 2) * pas, z = zn - (i % 2) * 0.7, r = Math.min(0.5 * hs * p.ratio, pas ? pas * 0.42 : 1);
+      const q = O.silhouette({ map: tex(p.src), ratio: p.ratio, h: hs, x: px(z) + dx, y: p.bas ? 0.1 : 0, z, ombre: !p.bas }); q.ry = 0; q.visible = false; q.debout = true; if (p.bas) { const co = O.corolle('#e2a93a', r * 1.05, r * 0.4); co.position.set(0, -0.08, 0.06); q.add(co); } scene.add(q); return q;
+    }
     const h = Math.min((haut ? [1.75, 1.45, 1.1] : [2.25, 2.1, 1.9])[nb - 1], large / p.ratio);
     const dx = (haut ? 0 : 1.45) + (i - (nb - 1) / 2) * pas, z = zn - (i % 2) * 0.5;
     const q = O.portrait({ map: tex(p.src), x: px(z) + dx, y: (haut ? 1.2 : 1.5) + (i % 2) * 0.12, z, l: h * p.ratio, h }); q.rotation.y = q.ry = -dx * 0.07; q.visible = false; scene.add(q); return q;
@@ -126,7 +130,7 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
     for (const q of [fl, fv]) { q.visible = Math.abs(z - Z.fleurs) < 42; q.u.uOuv.value = e.fleurs; }
     hoops.forEach((q, i) => { q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.07; q.rotation.z = Math.sin(t * 0.42 + i) * 0.025; });
     const reste = nb ? zc + 1.2 : -Infinity; po.visible = z < -112 && z > reste; po.u.uA.value = e.portrait * (nb ? ss(zc + 1.2, zc + 4.6, z) : 1);
-    tableaux.forEach((q, i) => { q.visible = z < zn + 22; q.u.uA.value = ss(zn + 15 - i * 1.2, zn + 6.8 - i * 0.3, z); q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.05; });
+    tableaux.forEach((q, i) => { q.visible = z < zn + 22; q.u.uA.value = ss(zn + 15 - i * 1.2, zn + 6.8 - i * 0.3, z); if (q.debout) { const a = q.u.uA.value = ss(zn + 14 - i * 1.4, zn + 8.6 - i * 0.6, z); q.scale.setScalar(0.72 + 0.28 * a); } else q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.05; });
     for (const b of objets) { b.visible = z < -110; b.position.y = b.o[0] + Math.sin(t * b.o[2] + b.o[1]) * 0.16; b.rotation.y += dt * b.o[2] * 0.4; b.rotation.x += dt * 0.1; }
     for (const m of rub) m.visible = z - m.z < 48 && z > m.z - m.long - 2; metre.visible = z < -112;
     for (const k of ['seuil', 'royal', 'vigne', 'bogolan']) S[k].visible = !masques.has(S[k].nom) && z > S[k].position.z - 0.5 && z - S[k].position.z < 44;

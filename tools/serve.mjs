@@ -9,6 +9,7 @@ const { creerApi, hacher } = await import('../lib/api.mjs'), { coffreLocal } = a
 // Local password for tests only: ATELIER_ESSAI in the environment.
 if (process.env.ATELIER_ESSAI) process.env.ATELIER_ACCES ||= hacher(process.env.ATELIER_ESSAI);
 const api = creerApi({ coffre: await coffreLocal(process.env.DONNEES || '.donnees') });
+api.detourer(); // photos left waiting by a restart
 // dist/_headers is the single source for security and cache headers (same file Netlify reads).
 const regles = [];
 for (const l of (await readFile('dist/_headers', 'utf8').catch(() => '')).split('\n')) {
