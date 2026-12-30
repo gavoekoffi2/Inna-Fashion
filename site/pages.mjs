@@ -90,7 +90,7 @@ const lame = (p, i) => `<li class="lame-v" data-cat="${e([p.cat, ...p.tags].join
 
 export const accueil = () => base({
   titre: 'Grâce Fashion, couture sur mesure', desc: 'Entrez dans la maison de couture Grâce Fashion : tenues de dot, robes, ensembles, sacs et fleurs de satin, cousus sur mesure. Une visite immersive en musique.', classe: 'sans-js',
-  tete: `<script>document.documentElement.className='js'</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
+  tete: `<script>document.documentElement.className='js';addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#entrer,#entrer-muet');if(b&&!window.__pret){window.__choix=b.id;document.documentElement.classList.add('attend')}},true)</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
   corps: `<a class="saut" href="#creations">Aller aux créations</a>
 <div class="seuil" id="seuil" role="dialog" aria-modal="true" aria-labelledby="seuil-t"><div class="etiquette">
   <i class="pt a"></i><i class="pt b"></i><i class="pt c"></i><i class="pt d"></i>

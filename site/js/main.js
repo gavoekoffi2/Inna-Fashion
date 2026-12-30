@@ -19,9 +19,15 @@ if (!calme) for (const h of $$('.etape :is(h1, h2)')) {
 }
 
 // ---- threshold ----
+// On a slow connection the card shows before the journey is loaded. An early click is kept (the inline script
+// in the page catches it even before this file runs) and honoured as soon as the scene is ready.
+function choisirEntree(id) {
+  if (window.__pret) return entrer(id === 'entrer');
+  window.__choix = id; html.classList.add('attend'); if (id === 'entrer') son.deverrouiller(); // the tracks wait: the scene gets the connection first
+}
 function entrer(avecSon, vite) {
   if (html.classList.contains('entre')) return;
-  html.classList.add('entre'); seuil.classList.add('ouvre'); if (avecSon) { musique(true); son.ouvrir(); } else son.note(4);
+  html.classList.remove('attend'); html.classList.add('entre'); seuil.classList.add('ouvre'); if (avecSon) { musique(true); son.ouvrir(); } else son.note(4);
   visite?.entrer(vite); memoire.ecrire('visite', '1'); setTimeout(() => seuil.remove(), vite ? 0 : 1500);
   $('main').removeAttribute('inert'); $('.tete').removeAttribute('inert');
 }
@@ -36,10 +42,11 @@ async function ouvrir() {
   visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage }); masquer();
   if (direct || memoire.lire('visite')) { visite.entrer(true); entrer(false, true); if (direct) requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
   await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
+  window.__pret = true; if (window.__choix) entrer(window.__choix === 'entrer');
   if (location.hash === '#cadeau') { history.replaceState(null, '', '/'); }
 }
-$('#entrer').addEventListener('click', () => entrer(true)); $('#entrer-muet').addEventListener('click', () => entrer(false));
-ouvrir().catch((err) => { console.error(err); html.classList.remove('gl'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
+for (const b of $$('#entrer, #entrer-muet')) b.addEventListener('click', () => choisirEntree(b.id));
+ouvrir().catch((err) => { console.error(err); html.classList.remove('gl', 'attend'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
 
 // ---- journey interface ----
 function etapeCourante(i) { $$('[data-etape]').forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'))); }

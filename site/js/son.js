@@ -32,15 +32,19 @@ function regler(pos, tc = 1.1) {
   const i = Math.min(5, Math.floor(pos)), t = Math.min(1, pos - i);
   for (const p of PISTES) gains[p]?.gain.setTargetAtTime(lerp(MELANGE[p][i], MELANGE[p][i + 1], t), ctx.currentTime, tc);
 }
+let voulu = false;
 export const son = {
   get actif() { return actif; },
+  // Unlock the sound inside the visitor's gesture without downloading the tracks yet.
+  deverrouiller() { try { voulu = true; if (!ctx) preparer(); ctx.resume(); } catch { /* no sound on this device */ } },
   async allumer(ouvert) {
+    voulu = true;
     try {
       if (!ctx) preparer(); await ctx.resume(); actif = true; charge ||= charger(); sortie.gain.setTargetAtTime(0.82, ctx.currentTime, 0.7);
       if (ouvert) filtre.frequency.setTargetAtTime(18000, ctx.currentTime, 0.5); await charge;
     } catch { charge = null; }
   },
-  eteindre() { actif = false; if (ctx) { sortie.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { if (!actif) ctx.suspend(); }, 1300); } },
+  eteindre() { voulu = actif = false; if (ctx) { sortie.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { if (!actif) ctx.suspend(); }, 1300); } },
   ouvrir() { if (!ctx) return; const t = ctx.currentTime; filtre.frequency.cancelScheduledValues(t); filtre.frequency.setValueAtTime(420, t); filtre.frequency.exponentialRampToValueAtTime(18000, t + 3.2); son.froisser(1); },
   suivre(pos, v) { position = pos; if (!ctx || !actif) return; if (Math.abs(pos - (suivi.p ?? -9)) > 0.02) { suivi.p = pos; regler(pos); } vent.gain.setTargetAtTime(Math.min(0.10, v * 0.055), ctx.currentTime, 0.25); vent.f.frequency.setTargetAtTime(380 + v * 420, ctx.currentTime, 0.3); },
   note(i, force = 0.5) { if (!ctx || !actif || !notes.length) return; const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = notes[((i % notes.length) + notes.length) % notes.length]; g.gain.value = 0.34 * force; p.pan.value = Math.max(-0.7, Math.min(0.7, (i - 6) / 9)); s.connect(g); g.connect(p); p.connect(sortie); s.start(); },
@@ -48,4 +52,6 @@ export const son = {
   fete() { [0, 2, 4, 6, 8, 9, 11, 13].forEach((n, i) => setTimeout(() => son.note(n, 0.9), i * 95)); },
 };
 const suivi = {};
+// Some phones refuse to start the sound outside a gesture: the next touch starts it.
+addEventListener('pointerup', () => { if (voulu && ctx?.state === 'suspended') ctx.resume(); }, true);
 document.addEventListener('visibilitychange', () => { if (!ctx || !actif) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
