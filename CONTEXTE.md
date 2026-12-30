@@ -39,6 +39,16 @@ npm start      # http://localhost:4173
 
 ## Mettre en ligne
 
+**VPS (site principal depuis le 30 décembre 2026) : https://grace-fashion.srv1305401.hstgr.cloud**
+
+Dossier `/opt/grace-fashion` du VPS : `docker-compose.yml` (copie de `vps/`), `dist/`, `lib/`, `tools/serve.mjs`, `site/data/`, `donnees/` (carnet de l'atelier, à ne pas effacer) et `.env` (`ATELIER_ACCES`, `ATELIER_SECRET`, jamais dans le dépôt). Traefik existant, réseau `web`. Ce serveur héberge de nombreux autres projets : ne toucher qu'au conteneur `grace-fashion`.
+
+Pour mettre à jour : `URL=https://grace-fashion.srv1305401.hstgr.cloud npm run build`, envoyer `dist/`, `lib/`, `tools/serve.mjs` et `site/data/` sans toucher à `donnees/` ni `.env`, puis `docker compose restart`. Si le certificat reste « TRAEFIK DEFAULT CERT », `docker compose up -d` après un `docker compose stop` relance la demande.
+
+L'ancienne copie Netlify ci-dessous a ses propres données : ne pas utiliser le cadeau ni l'atelier sur les deux.
+
+### Netlify (ancienne copie)
+
 `dist/` doit être construit sur la machine qui possède `media/`, puis envoyé : `URL=https://… npm run build`, puis `netlify deploy --prod --no-build`. Un déploiement automatique depuis GitHub n'aurait pas les photos.
 
 Site : https://grace-fashion-couture.netlify.app (projet Netlify `grace-fashion-couture`, première publication le 30 décembre 2026).
