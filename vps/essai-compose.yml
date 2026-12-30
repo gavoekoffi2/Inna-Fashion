@@ -1,0 +1,36 @@
+# Test copy for rehearsing the gift: same site files, read-only, but its own notebook and counter.
+# In /opt/grace-fashion-essai as docker-compose.yml, with its own .env (ATELIER_SECRET only) and donnees/.
+services:
+  grace-fashion-essai:
+    image: node:24-alpine
+    container_name: grace-fashion-essai
+    restart: unless-stopped
+    working_dir: /app
+    command: node tools/serve.mjs
+    user: node
+    env_file: .env
+    environment:
+      PROXY: "1"
+      HOTE: 0.0.0.0
+      PORT: "3000"
+      DONNEES: /donnees
+    volumes:
+      - /opt/grace-fashion/dist:/app/dist:ro
+      - /opt/grace-fashion/lib:/app/lib:ro
+      - /opt/grace-fashion/tools:/app/tools:ro
+      - /opt/grace-fashion/site/data:/app/site/data:ro
+      - ./donnees:/donnees
+      - ./lien-essai.mjs:/app/lien-essai.mjs:ro
+    read_only: true
+    mem_limit: 256m
+    networks: [web]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.grace-fashion-essai.rule=Host(`essai-grace-fashion.srv1305401.hstgr.cloud`)
+      - traefik.http.routers.grace-fashion-essai.entrypoints=websecure
+      - traefik.http.routers.grace-fashion-essai.tls.certresolver=letsencrypt
+      - traefik.http.services.grace-fashion-essai.loadbalancer.server.port=3000
+networks:
+  web:
+    external: true
