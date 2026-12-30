@@ -19,7 +19,7 @@ let numero = (process.env.WHATSAPP || '').replace(/\D/g, ''); try { numero ||= J
 const BONJOUR = 'Bonjour Grâce Fashion, je visite votre site et j’aimerais vous parler d’une tenue.';
 const whatsapp = (texte, cls, label = '') => `<a class="wa ${cls}" ${numero ? `href="https://wa.me/${numero}?text=${encodeURIComponent(BONJOUR)}"` : 'hidden'} data-wa target="_blank" rel="noopener"${label ? ` aria-label="${label}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>${texte}</span></a>`;
 const ico = {
-  son: '<svg class="ondes" viewBox="0 0 28 20" aria-hidden="true"><path d="M3 10V10M8.500 10V10M14 10V10M19.500 10V10M25 10V10"/></svg>',
+  son: '<svg class="ondes" viewBox="0 0 28 24" aria-hidden="true"><path class="hp" d="M3 9H7.500L13 4.500V19.500L7.500 15H3Z"/><path class="o" d="M17 8.500Q19.500 12 17 15.500M20.500 5.500Q25 12 20.500 18.500"/><path class="x" d="M18 9L24 15M24 9L18 15"/></svg>',
   jouer: '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="p" d="M6 4L16 10L6 16Z"/><path class="s" d="M6 4V16M13 4V16"/></svg>',
 };
 const base = ({ titre, desc, corps, css = 'site', js = 'site', robots = '', canon = '/', tete = '', classe = '' }) => `<!doctype html>
@@ -90,16 +90,9 @@ const lame = (p, i) => `<li class="lame-v" data-cat="${e([p.cat, ...p.tags].join
 
 export const accueil = () => base({
   titre: 'Grâce Fashion, couture sur mesure', desc: 'Entrez dans la maison de couture Grâce Fashion : tenues de dot, robes, ensembles, sacs et fleurs de satin, cousus sur mesure. Une visite immersive en musique.', classe: 'sans-js',
-  tete: `<script>document.documentElement.className='js';addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#entrer,#entrer-muet');if(b&&!window.__pret){window.__choix=b.id;document.documentElement.classList.add('attend')}},true)</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
+  tete: `<script>document.documentElement.className='js';</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
   corps: `<a class="saut" href="#creations">Aller aux créations</a>
-<div class="seuil" id="seuil" role="dialog" aria-modal="true" aria-labelledby="seuil-t"><div class="etiquette">
-  <i class="pt a"></i><i class="pt b"></i><i class="pt c"></i><i class="pt d"></i>
-  ${marque('grande anime')}
-  <p class="nom-maison" id="seuil-t">Grâce Fashion</p><p>Maison de couture</p>
-  <div class="ligne-fil" role="progressbar" aria-label="Préparation de la visite" aria-valuemin="0" aria-valuemax="100"><span></span></div>
-  <button class="bouton" id="entrer" type="button"><span>Entrer en musique</span></button>
-  <button class="lien" id="entrer-muet" type="button">Entrer en silence</button><a class="lien" href="/?calme">Entrer sans animation</a>
-</div></div>
+<div class="seuil" id="seuil"><div class="ligne-fil" role="progressbar" aria-label="Préparation de la visite" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
 <header class="tete"><a class="logo" href="#seuil-maison" aria-label="Grâce Fashion, retour au début">${marque()}<span>Grâce Fashion</span></a>
   <nav aria-label="Navigation principale"><a href="#creations">Créations</a><a href="#sur-mesure">Sur mesure</a>${whatsapp('WhatsApp', 'haut', 'Écrire à l’atelier sur WhatsApp')}<button type="button" id="son" aria-pressed="false" aria-label="Musique">${ico.son}</button></nav></header>
 <main>
@@ -129,7 +122,7 @@ ${etape('nouveautes', 6, `<h2 id="t-nouveautes">Nouveautés</h2><p>Les dernière
 <section class="sur-mesure" id="sur-mesure" aria-labelledby="t-sur-mesure"><div class="gauche"><h2 id="t-sur-mesure">Votre tenue commence ici</h2><p>Trois petits pas, et l’atelier vous rappelle sur WhatsApp.</p><div class="actions">${whatsapp('Écrire directement sur WhatsApp', 'lien')}<button type="button" class="lien" data-partager>Partager ce formulaire</button></div></div>${formulaire()}</section>
 </main>
 <footer>
-<div class="geant" aria-hidden="true">${[...'Grâce Fashion'].map((l, i) => (l === ' ' ? '<i class="esp"></i>' : `<i style="--i:${i}">${l}</i>`)).join('')}</div><div class="bas"><p>Grâce Fashion, maison de couture</p><p>${whatsapp('WhatsApp', '')} <a href="/demande/">Formulaire de commande</a> <a href="/atelier/">Espace atelier</a></p></div></footer>
+<div class="geant" aria-hidden="true">${[...'Grâce Fashion'].map((l, i) => (l === ' ' ? '<i class="esp"></i>' : `<i style="--i:${i}">${l}</i>`)).join('')}</div><div class="bas"><p>Grâce Fashion, maison de couture</p><p>${whatsapp('WhatsApp', '')} <a href="/demande/">Formulaire de commande</a> <a href="/?calme">Version sans animation</a> <a href="/atelier/">Espace atelier</a></p></div></footer>
 <dialog class="fiche" aria-labelledby="fiche-t"><div class="volets" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="contenu"><button type="button" class="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg></button><div class="vues"><figure><img alt=""></figure><div class="vignettes"></div></div><div class="texte"><small></small><h2 id="fiche-t"></h2><p></p><div class="actions"><a class="bouton" href="#sur-mesure"><span>Demander ce modèle</span></a>${whatsapp('En parler sur WhatsApp', 'lien')}</div></div></div></dialog>
 <script type="application/json" id="donnees">${JSON.stringify(pieces).replace(/</g, '\\u003c')}</script>`,
 });

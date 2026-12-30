@@ -82,7 +82,7 @@ const mediaFigure = (m,label='Photo') => m.type === 'video' ? `<video src="${med
 function previews(media=[], allowExport=false) {
   return `<div class="preview">${media.map((m,i) => `<figure>
     ${m.type==='video' ? mediaFigure(m) : `<a href="${mediaUrl(m)}" target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo ${i+1}">${mediaFigure(m,'Photo '+(i+1))}</a>`}
-    ${allowExport ? `<a class="btn" href="${mediaUrl(m,'/export')}" download>${icon('download')}WhatsApp</a>${m.studio==='attente'?'<small role="status">Fond studio en préparation…</small>':m.studio==='oui'?button('studio',m.original?'Mettre le fond studio':'Reprendre la photo d’origine','camera',m.id+':'+(m.original?0:1),'txt'):m.studio==='non'?'<small>Photo gardée telle quelle</small>':''}` : ''}
+    ${allowExport ? `<a class="btn" href="${mediaUrl(m,'/export')}" download>${icon('download')}Télécharger</a>${m.studio==='attente'?'<small role="status">Fond studio en préparation…</small>':m.studio==='oui'?button('studio',m.original?'Mettre le fond studio':'Reprendre la photo d’origine','camera',m.id+':'+(m.original?0:1),'txt'):m.studio==='non'?'<small>Photo gardée telle quelle</small>':''}` : ''}
     ${allowExport ? '' : `<a class="txt" href="${mediaUrl(m,'/export')}" download>${icon('download')}Télécharger</a>`}</figure>`).join('')}</div>`
 }
 

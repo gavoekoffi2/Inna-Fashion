@@ -10,8 +10,12 @@ const webgl = () => { try { return !!document.createElement('canvas').getContext
 let visite = null, auto = 0; const caches = [], masquer = () => caches.forEach((n) => visite?.M.masques.add(n));
 
 // ---- sound button ----
-function musique(on, ouvert) { boutonSon.setAttribute('aria-pressed', on); boutonSon.setAttribute('aria-label', on ? 'Couper la musique' : 'Mettre la musique'); if (on) son.allumer(ouvert); else son.eteindre(); }
-boutonSon.addEventListener('click', () => musique(!son.actif, true));
+// Music is on by default. A browser that refuses sound before a first gesture gets it at that gesture (see son.js).
+son.surEtat = (on) => { boutonSon.setAttribute('aria-pressed', on); boutonSon.setAttribute('aria-label', on ? 'Mode silence' : 'Mettre la musique'); boutonSon.title = boutonSon.getAttribute('aria-label'); };
+son.surEtat(false);
+const muet = () => memoire.lire('muet') === '1', musique = () => { if (!muet()) son.allumer(true); };
+boutonSon.addEventListener('click', () => { const couper = son.actif; memoire.ecrire('muet', couper ? '1' : '0'); if (couper) son.eteindre(); else son.allumer(true); });
+if (!muet()) son.vouloir();
 
 // ---- headings become strips that slide into place ----
 if (!calme) for (const h of $$('.etape :is(h1, h2)')) {
@@ -20,17 +24,11 @@ if (!calme) for (const h of $$('.etape :is(h1, h2)')) {
 }
 
 // ---- threshold ----
-// On a slow connection the card shows before the journey is loaded. An early click is kept (the inline script
-// in the page catches it even before this file runs) and honoured as soon as the scene is ready.
-function choisirEntree(id) {
-  if (window.__pret) return entrer(id === 'entrer');
-  window.__choix = id; html.classList.add('attend'); if (id === 'entrer') son.deverrouiller(); // the tracks wait: the scene gets the connection first
-}
-function entrer(avecSon, vite) {
+// No question asked: the curtain opens by itself as soon as the scene is ready.
+function entrer(vite) {
   if (html.classList.contains('entre')) return;
-  html.classList.remove('attend'); html.classList.add('entre'); seuil.classList.add('ouvre'); if (avecSon) { musique(true); son.ouvrir(); } else son.note(4);
-  visite?.entrer(vite); memoire.ecrire('visite', '1'); setTimeout(() => seuil.remove(), vite ? 0 : 1500);
-  $('main').removeAttribute('inert'); $('.tete').removeAttribute('inert');
+  html.classList.add('entre'); seuil.remove(); visite?.entrer(vite); memoire.ecrire('visite', '1'); musique();
+  $('main').inert = false; $('.tete').inert = false;
 }
 const pct = (p) => { const l = $('.ligne-fil'); l?.setAttribute('aria-valuenow', p); $('span', l)?.style.setProperty('--p', p + '%'); };
 
@@ -48,18 +46,17 @@ async function recentes() {
 async function ouvrir() {
   const direct = location.hash.length > 1 && !['#cadeau', '#seuil-maison'].includes(location.hash);
   const nouvelles = recentes();
-  if (calme || !webgl()) { seuil.remove(); html.classList.add('entre'); return; }
+  if (calme || !webgl()) { entrer(true); return; }
   $('main').inert = true; $('.tete').inert = true; if (!location.hash || location.hash === '#cadeau') { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
   pct(18);
   const { demarrer } = await import('./voyage.js'); pct(45); html.classList.add('gl');
   visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage, nouveautes: await nouvelles }); masquer();
-  if (direct || memoire.lire('visite')) { visite.entrer(true); entrer(false, true); if (direct) requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
+  if (direct || memoire.lire('visite')) { entrer(true); if (direct) requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
   await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
-  window.__pret = true; if (window.__choix) entrer(window.__choix === 'entrer');
+  entrer(false);
   if (location.hash === '#cadeau') { history.replaceState(null, '', '/'); }
 }
-for (const b of $$('#entrer, #entrer-muet')) b.addEventListener('click', () => choisirEntree(b.id));
-ouvrir().catch((err) => { console.error(err); html.classList.remove('gl', 'attend'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
+ouvrir().catch((err) => { console.error(err); html.classList.remove('gl'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
 
 // ---- journey interface ----
 function etapeCourante(i) { $$('[data-etape]').forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'))); }
@@ -83,7 +80,7 @@ $('#auto').addEventListener('click', guider); $$('[data-auto]').forEach((b) => b
 for (const t of ['wheel', 'touchstart', 'keydown']) addEventListener(t, (ev) => { if (auto && !(ev.target.closest?.('#auto, [data-auto]'))) arreter(); }, { passive: true });
 
 // ---- below the journey ----
-new IntersectionObserver(([e]) => { const dedans = !e.isIntersecting && e.boundingClientRect.top > 0; rail.classList.toggle('hors', !dedans); if (!dedans) son.suivre(6, 0); }, { rootMargin: '0px 0px -4% 0px' }).observe($('.vestiaire'));
+new IntersectionObserver(([e]) => { const dedans = !e.isIntersecting && e.boundingClientRect.top > 0; rail.classList.toggle('hors', !dedans); $('.tete').classList.toggle('pleine', !dedans); if (!dedans) son.suivre(6, 0); }, { rootMargin: '0px 0px -4% 0px' }).observe($('.vestiaire'));
 const liens = $$('.tete nav a'); const io = new IntersectionObserver((es) => es.forEach((e) => liens.find((a) => a.hash === '#' + e.target.id)?.[e.isIntersecting ? 'setAttribute' : 'removeAttribute']('aria-current', 'true')), { rootMargin: '-50% 0px -49% 0px' }); for (const id of ['creations', 'sur-mesure']) io.observe($('#' + id));
 
 const peigne = $('.peigne'), chemin = $('.chemin'), pas = $$('.chemin li'); let attente = 0;

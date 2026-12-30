@@ -68,6 +68,6 @@ Variables Netlify, toutes secrètes :
 - **Avant de remettre le cadeau** : les ouvertures sont illimitées depuis le 30 décembre 2026 (démonstrations). Retirer `CADEAU_ILLIMITE=1` de `/opt/grace-fashion/.env` sur le VPS, puis `docker compose up -d`.
 - Accord des personnes photographiées avant une diffusion large. Trois pièces publiées viennent de photos « à vérifier » chez Codex : tenue cuivrée (photo 8), vert graphique (38 et 39) et bleu lagon (40).
 - « Duo fleuri » montre les deux jeunes sœurs de la créatrice en entier, à la demande du commanditaire (30 décembre 2026) : accord de leurs parents à confirmer.
-- La page d'entrée (« Entrer en musique ») est là pour la démonstration : à retirer quand le commanditaire le dira.
+- Pas de page d'entrée (demande du commanditaire) : la visite s'ouvre seule et la musique est active par défaut. Les navigateurs interdisent le son avant un premier geste : il part au premier toucher. Le bouton haut-parleur coupe le son, et ce choix est gardé pendant la visite.
 - Limites et règles de confidentialité de Groq à relire sur son site. L'offre gratuite de Gemini peut utiliser les textes reçus pour améliorer ses produits.
 - Nom de domaine, si la maison en veut un.
