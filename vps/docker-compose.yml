@@ -1,0 +1,36 @@
+# Grâce Fashion on a VPS that already runs Traefik on the external network "web".
+# In /opt/grace-fashion: this file, dist/, lib/, tools/serve.mjs, site/data/, donnees/ and a private .env
+# holding ATELIER_ACCES and ATELIER_SECRET (never committed).
+services:
+  grace-fashion:
+    image: node:24-alpine
+    container_name: grace-fashion
+    restart: unless-stopped
+    working_dir: /app
+    command: node tools/serve.mjs
+    user: node
+    env_file: .env
+    environment:
+      PROXY: "1"
+      HOTE: 0.0.0.0
+      PORT: "3000"
+      DONNEES: /donnees
+    volumes:
+      - ./dist:/app/dist:ro
+      - ./lib:/app/lib:ro
+      - ./tools:/app/tools:ro
+      - ./site/data:/app/site/data:ro
+      - ./donnees:/donnees
+    read_only: true
+    mem_limit: 256m
+    networks: [web]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.grace-fashion.rule=Host(`grace-fashion.srv1305401.hstgr.cloud`)
+      - traefik.http.routers.grace-fashion.entrypoints=websecure
+      - traefik.http.routers.grace-fashion.tls.certresolver=letsencrypt
+      - traefik.http.services.grace-fashion.loadbalancer.server.port=3000
+networks:
+  web:
+    external: true
