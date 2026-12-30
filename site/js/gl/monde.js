@@ -165,5 +165,5 @@ export function creerMonde(canvas, { leger, petit, economie, haut, nouveautes = 
   }
   const prepare = Promise.race([r.compileAsync(scene, cam).catch(() => {}), new Promise((k) => setTimeout(k, 6000))]).then(repetition);
   const pret = Promise.all([prepare, ...essentiels.map((u) => finis.get(u))]);
-  return { r, cam, taille, maj, pret, tis, scene, video, prepare, noms: liste.map((l) => l[0]), masques };
+  return { r, cam, taille, maj, pret, tis, scene, video, prepare, noms: liste.map((l) => l[0]), masques, priorite: (oui) => { lance = oui; suite(); } };
 }

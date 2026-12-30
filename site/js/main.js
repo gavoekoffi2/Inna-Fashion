@@ -115,6 +115,17 @@ $$('.filtres button').forEach((b, k) => b.addEventListener('click', () => {
   lames.forEach((l) => { const ok = !b.dataset.f || l.dataset.cat.split('|').includes(b.dataset.f); l.classList.toggle('cache', !ok); l.classList.toggle('une', ok && !une); if (ok) une = true; }); zone.scrollTo({ left: 0, behavior: 'smooth' }); setTimeout(recentrer, 900);
 }));
 
+// Phones: the photos come as soon as the wardrobe is near, nearest first, before anything else, and a dropped one is asked for again.
+const uneImage = async (l) => {
+  const i = $('.fond img', l); if (!i) return; const la = () => i.complete && i.naturalWidth > 0;
+  for (let n = 0; n < 4 && !la(); n++) {
+    if (n) { await new Promise((k) => setTimeout(k, 900 * n)); if (la()) return; const u = (i.currentSrc || i.src).split('?e')[0]; $('source', l)?.remove(); i.src = u + '?e' + n; }
+    const fini = new Promise((k) => { for (const t of ['load', 'error']) i.addEventListener(t, k, { once: true }); setTimeout(k, 12000); }); i.fetchPriority = 'high'; i.loading = 'eager'; await fini;
+  }
+};
+const garnir = async () => { visite?.M.priorite(false); const f = [...lames], file = async () => { while (f.length) await uneImage(f.shift()); }; await Promise.all([file(), file(), file()]); visite?.M.priorite(true); };
+if (etroit.matches) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); garnir(); } }, { rootMargin: '150% 0px' }).observe(zone);
+
 // ---- piece sheet ----
 const F = $('.fiche'), vue = $('figure img', F), vign = $('.vignettes', F), choisir = $('.bouton', F); let enCours = null;
 const adresse = (ph, petit) => (typeof ph === 'string' ? `/m/photo/${ph}${petit ? '-p' : ''}.webp` : petit ? ph.thumb : ph.src);

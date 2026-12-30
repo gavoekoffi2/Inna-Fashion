@@ -30,7 +30,7 @@ export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [
   const R = rangs(nouveautes.length, haut), zr = (k) => Z.nouveautes - k * PAS_RANG; // one arrival and one departure per row
   if (R.length) P.push(R.flatMap((_, k) => (haut ? [[zr(k) + 6.4, 0, 1.5, zr(k), 0, 1.95, 54], [zr(k) + 5.7, 0, 1.6, zr(k), 0, 1.95, 54]]
     : [[zr(k) + 6.3, 0, 1.45, zr(k), 0, 1.55, 44], [zr(k) + 5.1, 0.1, 1.6, zr(k), 0, 1.62, 43]])));
-  if (R.length > 1) etapes[etapes.length - 1].style.height = `${190 + (R.length - 1) * 105}svh`;
+  if (R.length > 1) etapes[etapes.length - 1].style.height = `${190 + (R.length - 1) * (mobile ? 160 : 105)}svh`;
   let dprMax = Math.min(devicePixelRatio || 1, faible ? 1.2 : leger ? 1.5 : 2), dprMin = mobile ? 1 : 0.8, dpr = dprMax, bornes = [], H = innerHeight, entree = 0, ouvert = 0, monte = 0, entre = false, actif = -2, etape = -1, visible = true, lent = 0, images = 0, essais = 0, fige = false;
   const e = { souris: { x: 0, y: 0, actif: 0 }, vitesse: 0, avance: 4.4 }, s = { y: scrollY, v: 0, mx: 0, my: 0, fleurs: 0, portrait: 0, defile: 0 };
 
@@ -64,7 +64,7 @@ export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [
     const dt = Math.min(0.05, (now - t0) / 1000 || 0.016); t0 = now; T += dt;
     const ecoule = now - (image.p || now); image.p = now; if (ecoule < 120) { images++; lent += ecoule; }               // adaptive resolution; a lone pause does not count
     if (images === 50 && !fige) { const ms = lent / 50; if (ms > 25 && dpr > dprMin) { dpr = Math.max(dprMin, dpr - 0.25); essais = 9; M.taille(vw(), H, dpr); } else if (ms < 17.4 && dpr < dprMax && essais < 3) { essais++; dpr = Math.min(dprMax, dpr + 0.2); M.taille(vw(), H, dpr); } images = 0; lent = 0; }
-    const av = s.y; s.y += (scrollY - s.y) * (1 - Math.exp(-dt * 6.2)); if (Math.abs(scrollY - s.y) < 0.3) s.y = scrollY;
+    const av = s.y; let saut = (scrollY - s.y) * (1 - Math.exp(-dt * 6.2)); if (mobile && Math.abs(scrollY - s.y) < H * 3) saut = clamp(saut, -H * 2 * dt, H * 2 * dt); s.y += saut; /* a flick of the finger covers several screens: the visitor still walks, never flies */ if (Math.abs(scrollY - s.y) < 0.3) s.y = scrollY;
     s.v += ((s.y - av) / dt / H - s.v) * Math.min(1, dt * 5);
     if (entre) { entree = Math.min(1, entree + dt / 3.4); ouvert = doux(clamp(entree * 1.55)); monte = clamp((entree - 0.22) / 0.62); }
     const l = lire(s.y); viser(l);
@@ -75,7 +75,7 @@ export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [
     M.cam.lookAt(v[4] + s.mx * 0.10 * para, v[5] + s.my * 0.03 * para, v[3] + q * 4); M.cam.rotateZ(clamp(-s.v * 0.004, -0.02, 0.02) - s.mx * 0.004 * para);
     const pr = (i, a, b) => (l.i > i || (l.i === i && !l.t) ? 1 : l.i === i - 1 && l.t ? ss(a, b, l.t) : 0);
     s.fleurs += ((pr(3, 0.45, 0.95) || 0) - s.fleurs) * Math.min(1, dt * 2.5); s.portrait += (pr(5, 0.62, 1) - s.portrait) * Math.min(1, dt * 2.4);
-    const D = 4, but = l.i > D ? 1 : l.i === D ? (l.t ? 1 : l.h) : l.i === D - 1 && l.t ? 0 : 0; s.defile += (but - s.defile) * Math.min(1, dt * 5);
+    const D = 4, but = l.i > D ? 1 : l.i === D ? (l.t ? 1 : l.h) : l.i === D - 1 && l.t ? 0 : 0; let marche = (but - s.defile) * Math.min(1, dt * 5); if (mobile && l.i === D && !l.t) marche = clamp(marche, -0.062 * dt, 0.062 * dt); s.defile += marche; // on a phone each model keeps about a second and a half on stage, whatever the gesture
     Object.assign(e, { ouvert, monte: easeBack(monte), defile: s.defile, fleurs: s.fleurs, portrait: s.portrait, vitesse: clamp(Math.abs(s.v), 0, 1.6), avance: 3.4 + clamp(s.v, -1, 1.6) * 0.9 });
     M.maj(T, dt, e);
     const pos = l.i + (l.t ? l.t : 0); const j = Math.round(pos); if (j !== etape) { etape = j; onEtape?.(j); }
