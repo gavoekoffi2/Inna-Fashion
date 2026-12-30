@@ -63,6 +63,7 @@ Variables Netlify, toutes secrètes :
 
 ## À faire ou à confirmer
 
+- **Avant de remettre le cadeau** : les ouvertures sont illimitées depuis le 30 décembre 2026 (démonstrations). Retirer `CADEAU_ILLIMITE=1` de `/opt/grace-fashion/.env` sur le VPS, puis `docker compose up -d`.
 - Accord des personnes photographiées avant une diffusion large. Trois pièces publiées viennent de photos « à vérifier » chez Codex : tenue cuivrée (photo 8), vert graphique (38 et 39) et bleu lagon (40).
 - Les visages d'enfants ne sont pas montrés : choix volontaire.
 - Limites et règles de confidentialité de Groq à relire sur son site. L'offre gratuite de Gemini peut utiliser les textes reçus pour améliorer ses produits.
