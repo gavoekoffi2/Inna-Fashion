@@ -1,5 +1,5 @@
 // Scroll drives one camera along one thread. Native scrolling, no hijacking.
-import { creerMonde, Z } from './gl/monde.js';
+import { creerMonde, Z, rangs, PAS_RANG } from './gl/monde.js';
 import { px, ss } from './gl/matiere.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), doux = (t) => t * t * (3 - 2 * t);
@@ -26,8 +26,10 @@ export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [
   const vw = () => innerWidth, haut = innerHeight > innerWidth * 1.05, mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 800;
   const leger = mobile || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
   const M = creerMonde(canvas, { leger, haut, nouveautes }), P = [...(haut ? HAUT : LARGE)];
-  if (nouveautes.length) P.push(haut ? [[Z.nouveautes + 6.4, 0, 1.5, Z.nouveautes, 0, 1.95, 54], [Z.nouveautes + 5.7, 0, 1.6, Z.nouveautes, 0, 1.95, 54]]
-    : [[Z.nouveautes + 6.3, 0, 1.45, Z.nouveautes, 0, 1.55, 44], [Z.nouveautes + 5.1, 0.1, 1.6, Z.nouveautes, 0, 1.62, 43]]);
+  const R = rangs(nouveautes.length, haut), zr = (k) => Z.nouveautes - k * PAS_RANG; // one arrival and one departure per row
+  if (R.length) P.push(R.flatMap((_, k) => (haut ? [[zr(k) + 6.4, 0, 1.5, zr(k), 0, 1.95, 54], [zr(k) + 5.7, 0, 1.6, zr(k), 0, 1.95, 54]]
+    : [[zr(k) + 6.3, 0, 1.45, zr(k), 0, 1.55, 44], [zr(k) + 5.1, 0.1, 1.6, zr(k), 0, 1.62, 43]])));
+  if (R.length > 1) etapes[etapes.length - 1].style.height = `${190 + (R.length - 1) * 105}svh`;
   let dprMax = Math.min(devicePixelRatio || 1, leger ? 1.5 : 2), dpr = dprMax, bornes = [], H = innerHeight, entree = 0, ouvert = 0, monte = 0, entre = false, actif = -2, etape = -1, visible = true, lent = 0, images = 0, essais = 0, fige = false;
   const e = { souris: { x: 0, y: 0, actif: 0 }, vitesse: 0, avance: 4.4 }, s = { y: scrollY, v: 0, mx: 0, my: 0, fleurs: 0, portrait: 0, defile: 0 };
 
@@ -47,7 +49,7 @@ export function demarrer({ canvas, etapes, onEtape, onActif, son, nouveautes = [
   const pose = (k) => [k[0], px(k[0]) + k[1], k[2], k[3], px(k[3]) + k[4], k[5], k[6]], v = new Array(7);
   function viser(l) {
     const A = P[l.i];
-    if (!l.t) { const a = pose(A[0]), b = pose(A[1]), t = l.h; for (let k = 0; k < 7; k++) v[k] = lerp(a[k], b[k], t); }
+    if (!l.t) { const w = l.h * (A.length - 1), j = Math.min(A.length - 2, Math.floor(w)), a = pose(A[j]), b = pose(A[j + 1]), t = j % 2 ? doux(w - j) : w - j; for (let k = 0; k < 7; k++) v[k] = lerp(a[k], b[k], t); }
     else {
       const a = A[1], b = P[l.i + 1][0], t = l.t < 0.5 ? 4 * l.t ** 3 : 1 - (-2 * l.t + 2) ** 3 / 2, u = lerp(l.t, doux(l.t), 0.75), arc = Math.sin(u * Math.PI);
       const z = lerp(a[0], b[0], u), dx = lerp(a[1], b[1], u) * (1 - arc), regard = lerp(a[0] - a[3], b[0] - b[3], u) + arc * 2.5, lz = z - regard;

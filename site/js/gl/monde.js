@@ -4,6 +4,9 @@ import * as O from './objets.js';
 import LETTRES from '../../data/lettres.json';
 
 export const Z = { seuil: 0, royal: -21, sacs: -46, fleurs: -68, defile: -93, creatrice: -146, nouveautes: -176 };
+// Up to three new pieces share one view. Beyond that they stand in rows along the road, and the camera goes from row to row.
+export const PAS_RANG = 6;
+export const rangs = (n, haut) => { if (n <= 3) return n ? [n] : []; const r = Math.ceil(n / (haut ? 2 : 3)); return Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i < n % r ? 1 : 0)); };
 const T = '/m/tissus/', C = '/m/coupe/', F = '/m/photo/';
 const mix = (a, b, t) => a + (b - a) * t;
 
@@ -11,14 +14,15 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   let r; try { r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false }); } catch { r = new WebGLRenderer({ canvas, antialias: false, stencil: false }); } // a busy graphics card may refuse the first request
   r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0xe3cdb9, 1);
   const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260), L = new TextureLoader(), attente = [];
-  const tex = (url, rep) => {
-    const p = new Promise((ok) => {}); const t = L.load(url, () => {}, undefined, () => {}); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = leger ? 4 : 8;
+  const tex = (url, rep, fait) => {
+    const t = L.load(url, fait || (() => {}), undefined, () => {}); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = leger ? 4 : 8;
     if (rep) t.wrapS = t.wrapT = RepeatWrapping; return t;
   };
   const pret = (urls) => Promise.all(urls.map((u) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; })));
   const tis = Object.fromEntries(['ikat', 'vigne', 'bogolan', 'lettres', 'feuillage', 'broderie', 'terre', 'triangles'].map((n) => [n, tex(T + n + '.webp', true)]));
 
-  scene.add(O.voute(), O.terre(leger));
+  const R = rangs(nouveautes.length, haut), plus = Math.max(0, R.length - 1) * PAS_RANG;
+  scene.add(O.voute(), O.terre(leger, plus && plus + 20));
 
   // --- cloths on the line ---
   const G = [
@@ -78,17 +82,18 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   for (let i = 0; i < 15; i++) { const b = O.bouton(['#f5ecdf', '#d9503a', '#1f3fb5', '#e2a12c', '#1b9b9b'][i % 5], 0.16 + h() * 0.26); const z = zc - 0.7 - h() * 5; b.position.set(px(z) + (h() - 0.5) * (haut ? 7 : 13), 0.6 + h() * 3.6, z); b.rotation.set(h() * 6, h() * 6, 0); b.o = [b.position.y, h() * 6, 0.2 + h() * 0.5]; objets.push(b); scene.add(b); }
 
   // --- the newest pieces from the workshop, assembled strip by strip as you arrive ---
-  const zn = Z.nouveautes, nb = nouveautes.length, tableaux = nouveautes.map((p, i) => {
+  const ordre = R.flatMap((n, k) => Array.from({ length: n }, (_, i) => [i, n, k])), total = nouveautes.length, tableaux = nouveautes.map((p, j) => {
+    const [i, nb, rang] = ordre[j], zn = Z.nouveautes - rang * PAS_RANG, place = (q) => { q.rang = rang; q.i = i; q.zr = zn; q.x0 = q.position.x; q.cote = haut ? (i < (nb - 1) / 2 ? -1 : 1) : 1; q.visible = false; q.charger = () => { q.charger = null; q.u.uMap.value = tex(p.src, false, () => { q.la = true; }); }; scene.add(q); return q; };
     const pas = haut ? [0, 1.12, 0.88][nb - 1] : [0, 1.9, 1.62][nb - 1], large = haut ? [1.9, 1.02, 0.82][nb - 1] : [2.3, 1.7, 1.45][nb - 1]; // a wide photo shrinks instead of covering its neighbour
     if (p.coupe) { // a silhouette; one photographed to the waist rises from a crown of satin
       const larg = haut ? [2.1, 1.12, 0.92][nb - 1] : [2.6, 1.9, 1.7][nb - 1], hs = Math.min((haut ? [2.3, 1.95, 1.75] : [2.35, 2.25, 2.15])[nb - 1] * (p.bas ? 0.8 : 1), larg / p.ratio), dx = (haut ? 0 : 1.7) + (i - (nb - 1) / 2) * pas, z = zn - (i % 2) * 0.7, r = Math.min(0.5 * hs * p.ratio, pas ? pas * 0.42 : 1);
-      const q = O.silhouette({ map: tex(p.src), ratio: p.ratio, h: hs, x: px(z) + dx, y: p.bas ? 0.1 : 0, z, ombre: !p.bas }); q.ry = 0; q.visible = false; q.debout = true; if (p.bas) { const co = O.corolle('#e2a93a', r * 1.05, r * 0.4); co.position.set(0, -0.08, 0.06); q.add(co); } scene.add(q); return q;
+      const q = O.silhouette({ map: null, ratio: p.ratio, h: hs, x: px(z) + dx, y: p.bas ? 0.1 : 0, z, ombre: !p.bas }); q.ry = 0; q.debout = true; if (p.bas) { const co = O.corolle('#e2a93a', r * 1.05, r * 0.4); co.position.set(0, -0.08, 0.06); q.add(co); q.couronne = co; } return place(q);
     }
     const h = Math.min((haut ? [1.75, 1.45, 1.1] : [2.25, 2.1, 1.9])[nb - 1], large / p.ratio);
     const dx = (haut ? 0 : 1.45) + (i - (nb - 1) / 2) * pas, z = zn - (i % 2) * 0.5;
-    const q = O.portrait({ map: tex(p.src), x: px(z) + dx, y: (haut ? 1.2 : 1.5) + (i % 2) * 0.12, z, l: h * p.ratio, h }); q.rotation.y = q.ry = -dx * 0.07; q.visible = false; scene.add(q); return q;
+    const q = O.portrait({ map: null, x: px(z) + dx, y: (haut ? 1.2 : 1.5) + (i % 2) * 0.12, z, l: h * p.ratio, h }); q.rotation.y = q.ry = -dx * 0.07; return place(q);
   });
-  if (nb) { const rn = O.rideau({ map: tis.ikat, z: -162, n: 19, tuile: 2.2 }); rn.u.uD.value = 0; scene.add(rn); G.push(rn); }
+  if (total) { const rn = O.rideau({ map: tis.ikat, z: -162, n: 19, tuile: 2.2 }); rn.u.uD.value = 0; scene.add(rn); G.push(rn); }
 
   // --- ribbons in the wind ---
   const rub = [
@@ -99,7 +104,7 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
   const metre = O.ruban({ map: O.texMetre(), z: zc + 5, x: px(zc) - 2.2, y: 3.5, long: 13, large: 0.26, graine: 2.2, tuile: 0.52, amp: 0.8 }); metre.material.uniforms.uTuile.value = 0.26 * 1; scene.add(metre);
 
   // --- the guide ---
-  const fil = O.filDuVoyage(7.5, nb ? -202 : -172, (z) => ss(-86, -91, z) * (1 - ss(-114, -122, z))), aig = O.aiguille(); scene.add(fil.m, aig);
+  const fil = O.filDuVoyage(7.5, total ? -202 - plus : -172, (z) => ss(-86, -91, z) * (1 - ss(-114, -122, z))), aig = O.aiguille(); scene.add(fil.m, aig);
   const tmp = new Vector3(), tan = new Vector3(), ray = new Raycaster(), plan = new Plane(new Vector3(0, 0, 1), 0), pt = new Vector2(), hit = new Vector3();
   const souris = { x: 0, y: 0, f: 0, cible: 0 };
   let zFil = 6, joue = false; const masques = new Set(); // pieces withdrawn from the workshop also leave the journey
@@ -129,14 +134,20 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
     e.actif = e.defile > 0.01 && e.defile < 0.995 ? actif : -1;
     for (const q of [fl, fv]) { q.visible = Math.abs(z - Z.fleurs) < 42; q.u.uOuv.value = e.fleurs; }
     hoops.forEach((q, i) => { q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.07; q.rotation.z = Math.sin(t * 0.42 + i) * 0.025; });
-    const reste = nb ? zc + 1.2 : -Infinity; po.visible = z < -112 && z > reste; po.u.uA.value = e.portrait * (nb ? ss(zc + 1.2, zc + 4.6, z) : 1);
-    tableaux.forEach((q, i) => { q.visible = z < zn + 22; q.u.uA.value = ss(zn + 15 - i * 1.2, zn + 6.8 - i * 0.3, z); if (q.debout) { const a = q.u.uA.value = ss(zn + 14 - i * 1.4, zn + 8.6 - i * 0.6, z); q.scale.setScalar(0.72 + 0.28 * a); } else q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.05; });
+    const reste = total ? zc + 1.2 : -Infinity; po.visible = z < -112 && z > reste; po.u.uA.value = e.portrait * (total ? ss(zc + 1.2, zc + 4.6, z) : 1);
+    tableaux.forEach((q) => {
+      const d = z - q.zr, i = q.i; if (d < 62 + q.rang * 6 && q.charger) q.charger(); // photos are fetched on the way, not before the journey opens
+      const dernier = q.rang === R.length - 1, reste = dernier ? 1 : ss(2.4, 4.2, d); q.visible = !!q.la && d < 22 && reste > 0.01; if (!q.visible) return;
+      const vient = q.rang ? ss(10 - i * 0.4, 7 - i * 0.2, d) : q.debout ? ss(14 - i * 1.4, 8.6 - i * 0.6, d) : ss(15 - i * 1.2, 6.8 - i * 0.3, d);
+      q.arrive = Math.min(1, (q.arrive || 0) + dt * 1.6); const a = q.u.uA.value = Math.min(vient, q.arrive) * reste; if (a < 0.01) { q.visible = false; return; } q.couronne?.scale.setScalar(a); q.position.x = q.x0 + q.cote * (1 - reste) * 1.6; // a row steps aside to let the visitor through
+      if (q.debout) q.scale.setScalar(0.72 + 0.28 * Math.min(vient, q.arrive)); else q.rotation.y = q.ry + Math.sin(t * 0.5 + i * 2) * 0.05;
+    });
     for (const b of objets) { b.visible = z < -110; b.position.y = b.o[0] + Math.sin(t * b.o[2] + b.o[1]) * 0.16; b.rotation.y += dt * b.o[2] * 0.4; b.rotation.x += dt * 0.1; }
     for (const m of rub) m.visible = z - m.z < 48 && z > m.z - m.long - 2; metre.visible = z < -112;
     for (const k of ['seuil', 'royal', 'vigne', 'bogolan']) S[k].visible = !masques.has(S[k].nom) && z > S[k].position.z - 0.5 && z - S[k].position.z < 44;
     cor.visible = S.royal.visible; arc.children.forEach((a) => { a.visible = z > a.z - 1 && z - a.z < 40; });
     // needle leads by a few metres; the thread is drawn behind it
-    const but = Math.max(nb ? -198 : -168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
+    const but = Math.max(total ? -198 - plus : -168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
     const u = fil.tz(zFil); fil.u.uFin.value = u; fil.courbe.getPointAt(u, tmp); fil.courbe.getTangentAt(u, tan); aig.position.copy(tmp).addScaledVector(tan, aig.L); aig.lookAt(tmp); aig.visible = fil.m.visible = e.ouvert > 0.02;
     r.render(scene, cam);
   }

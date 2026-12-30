@@ -6,8 +6,8 @@ import {
 import { matiere, px, PX, relief, c } from './matiere.js';
 
 // ---------- the land: dunes of sand-coloured linen ----------
-export function terre(leger) {
-  const N = leger ? 30 : 46, x = [], Z0 = 26, Z1 = -218, dz = leger ? 1.25 : 0.85;
+export function terre(leger, plus = 0) {
+  const N = leger ? 30 : 46, x = [], Z0 = 26, Z1 = -218 - plus, dz = leger ? 1.25 : 0.85;
   for (let i = -N; i <= N; i++) x.push(Math.sign(i) * Math.pow(Math.abs(i) / N, 1.9) * 78);
   const rows = Math.ceil((Z0 - Z1) / dz) + 1, cols = x.length;
   const P = new Float32Array(rows * cols * 3), Nn = new Float32Array(rows * cols * 3), idx = [];

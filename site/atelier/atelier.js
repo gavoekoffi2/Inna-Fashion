@@ -388,8 +388,8 @@ function orders(o) {
 
 const coverOf = c => byId(c.media,c.cover) || c.media[0]
 const creationStatus = c => c.published?pill('Publiée','sage'):c.category==='À vérifier'?pill('À vérifier','amber'):pill('Masquée')
-// The same choice as the site: the three newest that are published, ticked, and have a photo.
-const en3D = c => state.creations.filter(x=>!x.statique && x.published && x.visite!==false && x.media.some(m=>m.type==='image')).slice(0,3).some(x=>x.id===c.id)
+// The same choice as the site: the ten newest that are published, ticked, and have a photo.
+const en3D = c => state.creations.filter(x=>!x.statique && x.published && x.visite!==false && x.media.some(m=>m.type==='image')).slice(0,10).some(x=>x.id===c.id)
 function creationCard(c) {
   const m = coverOf(c)
   return `<a class="creation paper" href="${linkTo('creations',c.id)}">
@@ -652,7 +652,7 @@ function editCreation(c={}) {
     `<fieldset id="cover-field"><legend>Choisir la couverture</legend><div class="preview" id="covers"></div></fieldset>
     <div>${check('published',c.published?'Garder la création publiée':'Publier sur le site',c.published)}
     ${choix3D?check('visite','Montrer dans la visite 3D',c.visite!==false):''}</div>
-    ${choix3D?'<p class="hint">La visite 3D montre les trois dernières créations publiées où cette case est cochée. Sans elle, la création reste visible dans le vestiaire.</p>':''}
+    ${choix3D?'<p class="hint">La visite 3D montre les dix dernières créations publiées où cette case est cochée. Sans elle, la création reste visible dans le vestiaire.</p>':''}
     <p class="hint">La publication rend tous les visuels de la fiche accessibles sur le site. Vérifiez l’origine et les autorisations. </p>`,
     'Enregistrer la création',async data=>{
       const published = data.has('published')
