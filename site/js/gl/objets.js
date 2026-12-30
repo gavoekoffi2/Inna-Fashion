@@ -5,9 +5,12 @@ import {
 } from 'three';
 import { matiere, px, PX, relief, c } from './matiere.js';
 
+// Phones get the same shapes with fewer points; set once, before anything is built.
+let L = false; export const alleger = (v) => { L = v; };
+
 // ---------- the land: dunes of sand-coloured linen ----------
 export function terre(leger, plus = 0) {
-  const N = leger ? 30 : 46, x = [], Z0 = 26, Z1 = -218 - plus, dz = leger ? 1.25 : 0.85;
+  const N = leger ? 25 : 46, x = [], Z0 = 26, Z1 = -218 - plus, dz = leger ? 1.6 : 0.85;
   for (let i = -N; i <= N; i++) x.push(Math.sign(i) * Math.pow(Math.abs(i) / N, 1.9) * 78);
   const rows = Math.ceil((Z0 - Z1) / dz) + 1, cols = x.length;
   const P = new Float32Array(rows * cols * 3), Nn = new Float32Array(rows * cols * 3), idx = [];
@@ -52,9 +55,9 @@ export function voute() { // the sky, drawn behind everything
     vert: `varying vec3 vD; void main(){ vec4 p = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = transpose(mat3(viewMatrix)) * (p.xyz / p.w); gl_Position = vec4(position.xy, 1., 1.); }`,
     frag: `varying vec3 vD; void main(){ vec3 d = normalize(vD); vec3 o = ciel(d);
       float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(o + (n - .5) * .012, 1.); }`,
-    depthWrite: false, depthTest: false,
+    depthWrite: false,
   }));
-  m.renderOrder = -10; m.frustumCulled = false; return m;
+  m.renderOrder = 100; /* after the solid things, so that only the visible sky is painted */ m.frustumCulled = false; return m;
 }
 
 // ---------- cloths on the line: they fall, breathe, and part as you come ----------
@@ -80,7 +83,7 @@ const BANDE = /* glsl */`
     vP = (modelMatrix * vec4(p, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
   }`;
 export function rideau({ map, z, x0 = px(z), n = 20, L = 0.94, H = 5.7, Y = 5.9, E = 2.5, tuile = 2.1, pli = 1, dx = 0, fil = true, tons = null, segs = [16, 24], satin = 0.12, marge = 1.2 }) {
-  const base = new PlaneGeometry(1, 1, ...segs), g = new InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position);
+  const base = new PlaneGeometry(1, 1, ...(L ? segs.map((s) => Math.round(s * 0.62)) : segs)), g = new InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position);
   const B = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const s = (Math.sin(i * 91.7 + z) * 43758.5453) % 1; B.set([(i - (n - 1) / 2) * L * 0.925, Math.abs(s), (i % 2 ? 0.07 : -0.07), i * L * 1.37], i * 4); }
   g.setAttribute('aB', new InstancedBufferAttribute(B, 4)); g.instanceCount = n;
@@ -158,8 +161,8 @@ export function arches(z0, n, pas) { // you walk through the rattan handles of h
   const G = new Group();
   for (let i = 0; i < n; i++) {
     const z = z0 - i * pas, A = new Group();
-    for (const [r, dz, e] of [[3.25, 0, 0.135], [2.93, 0.16, 0.115], [3.02, -0.2, 0.115]]) { const t = new Mesh(new TorusGeometry(r, e, 10, 110, Math.PI), rotin()); t.position.z = dz; t.scale.y = 1.12; A.add(t); }
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const b = new Mesh(new TorusGeometry(0.3, 0.09, 8, 24), rotin()); b.rotation.x = Math.PI / 2; b.position.set(s * 3.06, 0.5 + k * 0.15, 0); b.scale.set(1, 1.25, 1); A.add(b); }
+    for (const [r, dz, e] of [[3.25, 0, 0.135], [2.93, 0.16, 0.115], [3.02, -0.2, 0.115]]) { const t = new Mesh(new TorusGeometry(r, e, L ? 6 : 10, L ? 44 : 110, Math.PI), rotin()); t.position.z = dz; t.scale.y = 1.12; A.add(t); }
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const b = new Mesh(new TorusGeometry(0.3, 0.09, L ? 5 : 8, L ? 12 : 24), rotin()); b.rotation.x = Math.PI / 2; b.position.set(s * 3.06, 0.5 + k * 0.15, 0); b.scale.set(1, 1.25, 1); A.add(b); }
     A.position.set(px(z), -0.05, z); A.rotation.y = Math.atan(px(z + 0.5) - px(z - 0.5)); A.z = z; G.add(A);
   }
   return G;
@@ -193,7 +196,7 @@ export function silhouette({ map, ratio, h, x, y = 0, z, ombre = true, voile = 0
 
 // A crown of gathered satin from which half-length portraits rise.
 export function corolle(col, r = 1.1, h = 0.62) {
-  const R = 14, T = 180, P = [], I = [];
+  const R = L ? 9 : 14, T = L ? 120 : 180, P = [], I = [];
   const f = (u, t) => { const a = t * Math.PI * 2, k = 1 + 0.10 * Math.sin(a * 13 + 5 * u) * u + 0.05 * Math.sin(a * 29) * u; const q = 0.34 + 0.72 * u; return [Math.cos(a) * r * q * k, h * (1 - Math.pow(Math.abs(u * 1.9 - 0.72), 2.0)) + 0.10 * Math.sin(a * 13 + 2) * (0.3 + u), Math.sin(a) * r * 0.62 * q * k]; };
   for (let i = 0; i <= R; i++) for (let j = 0; j <= T; j++) { P.push(...f(i / R, j / T)); if (i && j) { const a = (i - 1) * (T + 1) + j - 1; I.push(a, a + T + 1, a + 1, a + 1, a + T + 1, a + T + 2); } }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals();
@@ -215,7 +218,7 @@ export function geoFleur(R = 16, T = 132, plis = 11) {
     const r = 0.03 + 0.97 * (i / R), a = (j / T) * Math.PI * 2, p = f(r, a), u = f(r + 0.01, a).sub(p), v = f(r, a + 0.01).sub(p), n = v.cross(u).normalize();
     P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); K.push(r); if (i && j) { const k = (i - 1) * (T + 1) + j - 1; I.push(k, k + 1, k + T + 1, k + 1, k + T + 2, k + T + 1); }
   }
-  let b = P.length / 3; const s = new SphereGeometry(0.075, 9, 7), sp = s.attributes.position, sn = s.attributes.normal;
+  let b = P.length / 3; const s = new SphereGeometry(0.075, L ? 6 : 9, L ? 4 : 7), sp = s.attributes.position, sn = s.attributes.normal;
   for (let k = 0; k < 6; k++) {
     const a = k * 1.2566, ox = k < 5 ? Math.cos(a) * 0.1 : 0, oz = k < 5 ? Math.sin(a) * 0.1 : 0, oy = k < 5 ? 0.17 : 0.24;
     for (let i = 0; i < sp.count; i++) { P.push(sp.getX(i) + ox, sp.getY(i) + oy, sp.getZ(i) + oz); N.push(sn.getX(i), sn.getY(i), sn.getZ(i)); K.push(2); }
@@ -254,7 +257,7 @@ export function tambour({ map, x, y, z, r, cadre = [0.5, 0.5, 1, 1], ry = 0 }) {
     uniforms: { uMap: { value: map }, uK: { value: cadre } }, vert: NORMALE,
     frag: `uniform sampler2D uMap; uniform vec4 uK; varying vec3 vP, vN; varying vec2 vUv; void main(){ vec3 a = texture2D(uMap, uK.xy + (vUv - .5) * uK.zw).rgb; float d = length(vUv - .5); a *= mix(1., .82, smoothstep(.44, .5, d)); gl_FragColor = vec4(brume(a, vP), 1.); }`,
   }));
-  const b = new Mesh(new TorusGeometry(r * 1.02, r * 0.045, 10, 80), bois()), e = new Mesh(new TorusGeometry(r * 1.09, r * 0.03, 10, 80), bois());
+  const b = new Mesh(new TorusGeometry(r * 1.02, r * 0.045, L ? 6 : 10, L ? 48 : 80), bois()), e = new Mesh(new TorusGeometry(r * 1.09, r * 0.03, L ? 6 : 10, L ? 48 : 80), bois());
   const v = new Mesh(new CylinderGeometry(r * 0.03, r * 0.03, r * 0.2, 10), or()); v.rotation.z = Math.PI / 2; v.position.set(0, r * 1.15, 0);
   const s = new Mesh(new CylinderGeometry(0.008, 0.008, 9, 5), or()); s.position.set(0, r * 1.15 + 4.5, 0);
   G.add(d, b, e, v, s); G.position.set(x, y, z); G.rotation.y = ry; G.ry = ry; return G;
@@ -288,7 +291,7 @@ export function bobine(col, s) {
 }
 export function bouton(col, s) {
   const o = new Shape(); o.absarc(0, 0, 0.5, 0, Math.PI * 2); for (const [x, y] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) { const t = new Path(); t.absarc(x, y, 0.06, 0, Math.PI * 2); o.holes.push(t); }
-  const g = new ExtrudeGeometry(o, { depth: 0.06, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 4, curveSegments: 28 });
+  const g = new ExtrudeGeometry(o, { depth: 0.06, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: L ? 2 : 4, curveSegments: L ? 12 : 28 });
   const m = new Mesh(g, matiere({ uniforms: { uC: { value: c(col) } }, vert: NORMALE, frag: `uniform vec3 uC; varying vec3 vP, vN; varying vec2 vUv; void main(){ vec3 V = normalize(cameraPosition - vP); float d = length(vUv); gl_FragColor = vec4(brume(etoffe(uC * (d > .36 && d < .39 ? .8 : 1.), normalize(vN), V, vUv, 1.), vP), 1.); }` })); m.scale.setScalar(s); return m;
 }
 export function texMetre() {
@@ -332,7 +335,7 @@ export function filDuVoyage(z0, z1, bas) {
   const cle = [[9, 0], [3, -0.35], [0, -0.75], [-7, 0.6], [-14, -0.5], [-21, 0.75], [-30, -0.6], [-38, 0.45], [-46, -0.75], [-56, 0.6], [-67, -0.5], [-77, 0.6], [-90, -0.6], [-124, 0.5], [-134, -0.5], [-146, 0.2], [-161, -0.55], [-176, 0.3], [-210, 0]];
   const ecart = (z) => { let i = 0; while (i < cle.length - 2 && z < cle[i + 1][0]) i++; const [a, u] = cle[i], [b, v] = cle[i + 1], t = Math.min(1, Math.max(0, (z - a) / (b - a))); return u + (v - u) * t * t * (3 - 2 * t); };
   const pts = []; for (let z = z0; z >= z1; z -= 0.55) { const b = bas(z), x = ecart(z) + 0.10 * Math.sin(z * 0.9), y = 0.62 + 0.24 * Math.sin(z * 0.27 + 1.3) + 0.08 * Math.sin(z * 0.61); pts.push(new Vector3(px(z) + x * (1 - b) - 1.75 * b, y * (1 - b) + 0.12 * b, z)); }
-  const courbe = new CatmullRomCurve3(pts), n = pts.length * 3; courbe.arcLengthDivisions = 1600; const g = new TubeGeometry(courbe, n, 0.0072, 5);
+  const courbe = new CatmullRomCurve3(pts), n = pts.length * (L ? 2 : 3); courbe.arcLengthDivisions = 1600; const g = new TubeGeometry(courbe, n, 0.0072, 5);
   const N = 700, zs = Array.from({ length: N + 1 }, (_, i) => courbe.getPointAt(i / N).z); // arc length for a given depth
   const tz = (z) => { let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; if (zs[m] > z) a = m; else b = m; } return Math.min(1, Math.max(0, (a + (zs[a] - z) / (zs[a] - zs[b] || 1)) / N)); };
   const u = { uFin: { value: 0 } };

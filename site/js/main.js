@@ -36,9 +36,9 @@ const pct = (p) => { const l = $('.ligne-fil'); if (!l) return; l.setAttribute('
 async function recentes() {
   const attendre = (p, ms) => Promise.race([p, new Promise((k) => setTimeout(k, ms))]), v = await attendre(maison, 3000);
   const arret = $('#nouveautes'), repere = $('.rail [href="#nouveautes"]').parentElement;
-  const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.visite !== false && q.media.length).slice(0, 10).map((q, k) => {
-    const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = k < 3 ? m.src : m.thumb; const d = k < 3 && m.coupe && new Image(); /* beyond the first three, only the small picture is awaited */ if (d) d.src = m.coupe; // cut out by the studio: stands on the road, without a frame
-    return attendre(Promise.all([i.decode(), d && d.decode()]).then(() => ({ src: m.coupe || m.src, coupe: !!m.coupe, bas: !!m.bas, ratio: m.coupe ? m.ratio : i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
+  const liste = (await Promise.all((v?.pieces || []).filter((q) => !q.statique && q.visite !== false && q.media.length).slice(0, 10).map((q) => {
+    const m = q.media.find((x) => x.id === q.cover) || q.media[0], i = new Image(); i.alt = q.title; i.src = m.thumb; // only the small picture is awaited; the large one is fetched on the road
+    return attendre(i.decode().then(() => ({ src: m.coupe || m.src, coupe: !!m.coupe, bas: !!m.bas, ratio: m.coupe ? m.ratio : i.naturalWidth / i.naturalHeight, img: i }), () => null), 5000);
   }))).filter(Boolean);
   if (!liste.length) { arret.remove(); repere.remove(); return liste; }
   $('.tableaux', arret).append(...liste.map((l) => l.img)); arret.hidden = repere.hidden = false; return liste;
@@ -57,17 +57,19 @@ async function charger() {
 async function ouvrir() {
   const direct = location.hash.length > 1 && !['#cadeau', '#seuil-maison'].includes(location.hash);
   const nouvelles = recentes();
-  if (calme || !webgl()) { entrer(true); return; }
+  if (calme || !webgl()) { html.classList.remove('attend'); entrer(true); return; }
   $('main').inert = true; $('.tete').inert = true; if (!location.hash || location.hash === '#cadeau') { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
   pct(18);
-  const { demarrer } = await charger(); pct(45); html.classList.add('gl');
-  visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage, nouveautes: await nouvelles }); masquer();
+  const { demarrer } = await charger(); pct(45); html.classList.add('gl'); html.classList.remove('attend');
+  const neuves = await nouvelles; // first: it may remove a stop from the page
+  visite = demarrer({ canvas: $('#scene'), etapes: $$('.etape'), son, onEtape: etapeCourante, onActif: passage, nouveautes: neuves }); masquer();
+  let perdu = 0; $('#scene').addEventListener('webglcontextlost', () => { perdu = setTimeout(() => { arreter(); html.classList.remove('gl'); }, 4000); }); $('#scene').addEventListener('webglcontextrestored', () => clearTimeout(perdu)); // memory taken back for good: the still page takes over
   if (direct) { entrer(true); requestAnimationFrame(() => $(location.hash)?.scrollIntoView()); }
-  await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
+  await visite.prepare; pct(70); await Promise.race([visite.pret, new Promise((k) => setTimeout(k, 3500))]); pct(100);
   entrer(false);
   if (location.hash === '#cadeau') { history.replaceState(null, '', '/'); }
 }
-ouvrir().catch((err) => { console.error(err); html.classList.remove('gl'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
+ouvrir().catch((err) => { console.error(err); html.classList.remove('gl', 'attend'); seuil.remove(); html.classList.add('entre'); $('main').inert = false; $('.tete').inert = false; });
 
 // ---- journey interface ----
 function etapeCourante(i) { $$('[data-etape]').forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'))); }
@@ -141,7 +143,7 @@ maison.then((v) => {
   const tissus = ['vigne', 'ikat', 'lettres', 'terre', 'broderie', 'triangles', 'feuillage', 'bogolan'];
   for (const q of v.pieces) if (!q.statique && q.media.length && modele) {
     const n = pieces.push({ id: q.id, titre: q.title, desc: q.description, cat: q.category, tags: q.tags, photos: q.media }) - 1, l = modele.cloneNode(true), c = q.media.find((m) => m.id === q.cover) || q.media[0], i = new Image();
-    l.classList.remove('une', 'centre'); l.dataset.i = n; l.dataset.cat = [q.category, ...q.tags].join('|'); i.src = c.thumb; i.alt = ''; i.loading = 'lazy'; i.className = 'plein'; $('.fond', l).replaceChildren(i); $('.nom b', l).textContent = q.title; $('.nom small', l).textContent = q.category; $('button', l).setAttribute('aria-label', `${q.title}, ${q.category}`); $$('.bande', l).forEach((b) => { b.style.backgroundImage = `url(/m/tissus/${tissus[n % 8]}.webp)`; }); brancher(l); zone.append(l); lames.push(l);
+    l.classList.remove('une', 'centre'); l.dataset.i = n; l.dataset.cat = [q.category, ...q.tags].join('|'); i.src = c.thumb; i.alt = ''; i.loading = 'lazy'; i.className = 'plein'; $('.fond', l).replaceChildren(i); $('.nom b', l).textContent = q.title; $('.nom small', l).textContent = q.category; $('button', l).setAttribute('aria-label', `${q.title}, ${q.category}`); $$('.bande', l).forEach((b) => { b.style.backgroundImage = `url(/m/t/tissus/${tissus[n % 8]}.webp)`; }); brancher(l); zone.append(l); lames.push(l);
   }
   if (!lames.some((l) => l.classList.contains('une'))) lames[0]?.classList.add('une'); masquer();
   for (const b of $$('.filtres button')) b.hidden = !!b.dataset.f && !lames.some((l) => l.dataset.cat.split('|').includes(b.dataset.f)); recentrer();

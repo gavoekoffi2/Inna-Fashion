@@ -1,4 +1,5 @@
 // The score is played as five synchronised stems. The place you are in decides who plays.
+const PETIT = matchMedia('(pointer: coarse)').matches; // phones: lighter tracks, and a third of the memory
 const PISTES = ['air', 'kora', 'balafon', 'pas', 'cloche'], BOUCLE = 38.4;
 const MELANGE = { // threshold, royal blue, bags, flowers, runway, creator, rest of the site
   air: [0.95, 0.8, 0.65, 1.05, 0.5, 1.0, 0.6], kora: [0.85, 0.9, 0.7, 0.95, 0.72, 1.0, 0.55], balafon: [0, 0.35, 0.95, 0.3, 0.85, 0.12, 0],
@@ -14,7 +15,7 @@ function corde(m) { // plucked string for the interface: every strip of the ward
   let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.8 / mx; return b;
 }
 function preparer() {
-  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', ...(PETIT && { sampleRate: 32000 }) });
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 2.4; comp.attack.value = 0.02; comp.release.value = 0.3;
   sortie = ctx.createGain(); sortie.gain.value = 0; filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 420; filtre.Q.value = 0.4;
   filtre.connect(sortie); sortie.connect(comp); comp.connect(ctx.destination);
@@ -23,7 +24,7 @@ function preparer() {
   notes = [53, 57, 60, 65, 67, 69, 72, 74, 77, 79, 81, 84, 86, 89].map(corde);
 }
 async function charger() {
-  const bufs = await Promise.all(PISTES.map((p) => fetch(`/m/son/${p}.mp3`).then((r) => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b))));
+  const bufs = await Promise.all(PISTES.map((p) => fetch(`/m/${PETIT ? 't/' : ''}son/${p}.mp3`).then((r) => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b))));
   const t = ctx.currentTime + 0.12;
   PISTES.forEach((p, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = bufs[i]; s.loop = true; s.loopStart = 0.08; s.loopEnd = 0.08 + BOUCLE; g.gain.value = 0; s.connect(g); g.connect(filtre); s.start(t, 0.1); gains[p] = g; });
   regler(position, 3);

@@ -10,7 +10,8 @@ body { background: var(--sable); overflow-x: clip } img, svg, video, canvas { di
 h1, h2 { font-family: Ojuju, Georgia, serif; font-weight: 760; letter-spacing: -.02em; line-height: .88; text-wrap: balance }
 button, input, textarea, select { font: inherit; color: inherit } button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent } a { color: inherit; -webkit-tap-highlight-color: transparent } [hidden] { display: none !important }
 :focus-visible { outline: 3px solid var(--encre); outline-offset: 4px; border-radius: 2px }
-.saut { position: fixed; z-index: 90; left: 12px; top: 12px; padding: 12px 18px; background: var(--lin); translate: 0 -200%; } .saut:focus { translate: 0 0 }
+picture { display: contents } picture source { display: none }
+.saut { position: fixed; z-index: 90; left: 12px; top: 12px; padding: 12px 18px; background: var(--lin); translate: 0 -200%; } .saut:focus-visible { translate: 0 0 } @media (hover: none), (pointer: coarse) { .saut { display: none } }
 
 /* The five strips of the mark also fill every button. */
 .bouton { --c: var(--corail); position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 14px 30px 15px; color: var(--lin); text-decoration: none; font-weight: 600; line-height: 1.2; background-color: var(--encre);

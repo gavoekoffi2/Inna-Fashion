@@ -9,9 +9,13 @@ const D = 'dist', V = Date.now().toString(36), ORIGINE = (process.env.URL || 'ht
 await rm(D, { recursive: true, force: true });
 for (const d of ['p', 'j', 'demande', 'atelier', 'ouverture', 'm']) await mkdir(`${D}/${d}`, { recursive: true });
 const page = (f, html) => writeFile(`${D}/${f}`, html.replace(/ ([?!:;»])(?=[\s<"]|$)/g, '\u00a0$1').replaceAll('%V%', V).replaceAll('%ORIGINE%', ORIGINE));
-await Promise.all([page('index.html', P.accueil()), page('demande/index.html', P.demande()), page('ouverture/index.html', P.cadeau()), page('404.html', P.perdu())]);
+await Promise.all([page('demande/index.html', P.demande()), page('ouverture/index.html', P.cadeau()), page('404.html', P.perdu())]);
 await writeFile(`${D}/marque.svg`, P.marqueFichier());
-await build({ entryPoints: { site: 'site/js/main.js', demande: 'site/js/demande-page.js', cadeau: 'site/js/cadeau.js', atelier: 'site/atelier/atelier.js' }, bundle: true, splitting: true, format: 'esm', minify: true, target: ['es2021', 'safari15'], outdir: `${D}/j`, chunkNames: 'c-[hash]', legalComments: 'none', logLevel: 'warning' });
+const lots = await build({ metafile: true, entryPoints: { site: 'site/js/main.js', demande: 'site/js/demande-page.js', cadeau: 'site/js/cadeau.js', atelier: 'site/atelier/atelier.js' }, bundle: true, splitting: true, format: 'esm', minify: true, target: ['es2021', 'safari15'], outdir: `${D}/j`, chunkNames: 'c-[hash]', legalComments: 'none', logLevel: 'warning' });
+// The 3D engine starts downloading with the page itself instead of after four round trips.
+const tot = new Set(), suivre = (f, clef) => { if (tot.has(f)) return; tot.add(f); for (const i of lots.metafile.outputs[f].imports) if (i.kind === 'import-statement' || clef) suivre(i.path); };
+const voyage = Object.entries(lots.metafile.outputs).find(([, o]) => o.entryPoint === 'site/js/voyage.js')[0]; suivre(`${D}/j/site.js`); tot.delete(`${D}/j/site.js`); suivre(voyage);
+await page('index.html', P.accueil().replace('</head>', [...tot].map((f) => `<link rel="modulepreload" href="/${f.slice(D.length + 1)}">`).join('') + '</head>'));
 await build({ entryPoints: ['site/css/site.css', 'site/css/cadeau.css', 'site/atelier/atelier.css'], entryNames: '[name]', bundle: true, minify: true, outdir: D, external: ['/p/*', '/m/*'], target: ['chrome100', 'safari15'], logLevel: 'warning' });
 const F = 'node_modules/@fontsource-variable/';
 await cp(`${F}ojuju/files/ojuju-latin-wght-normal.woff2`, `${D}/p/ojuju.woff2`); await cp(`${F}hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2`, `${D}/p/hanken.woff2`);

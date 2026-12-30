@@ -48,7 +48,7 @@ ${js ? `<script type="module" src="/j/${js}.js?%V%"></script>` : ''}
 </html>
 `;
 
-const img = (p, alt, extra = '') => `<img src="/m/${p}.webp" alt="${e(alt)}" ${extra}>`;
+const img = (p, alt, extra = '') => { const i = `<img src="/m/${p}.webp" alt="${e(alt)}" ${extra}>`; return /^(coupe|photo)\//.test(p) && !p.endsWith('-p') ? `<picture><source media="(max-width: 860px)" srcset="/m/t/${p}.webp">${i}</picture>` : i; }; // phones get the light copy
 const etape = (id, n, corps, repli, hold = '') => `<section class="etape" id="${id}" data-n="${n}" ${hold ? `style="--tenue:${hold}"` : ''} aria-labelledby="t-${id}"><div class="dans"><div class="mots">${corps}</div>${repli}</div></section>`;
 const demander = (id, t = 'Demander ce modèle') => `<a class="lien" href="#sur-mesure" data-modele="${id}">${t}</a>`;
 
@@ -83,14 +83,14 @@ export const formulaire = () => `<form class="patron" id="demande" novalidate>
 </form>`;
 
 const lame = (p, i) => `<li class="lame-v" data-cat="${e([p.cat, ...p.tags].join('|'))}" data-i="${i}"><button type="button" data-id="${p.id}" aria-label="${e(p.titre)}, ${e(p.cat)}">
-  <span class="bande h" style="background-image:url(/m/tissus/${p.tissu}.webp);--k:${[18, 11, 24, 14, 20, 9, 16][i % 7]}%"></span>
+  <span class="bande h" style="background-image:url(/m/t/tissus/${p.tissu}.webp);--k:${[18, 11, 24, 14, 20, 9, 16][i % 7]}%"></span>
   <span class="fond">${img(p.coupe && !p.bande ? 'coupe/' + p.coupe : 'photo/' + (p.bande || p.photo) + '-p', '', `loading="lazy" decoding="async" ${p.coupe && !p.bande ? '' : 'class="plein"'}`)}</span>
-  <span class="bande b" style="background-image:url(/m/tissus/${p.tissu}.webp);--k:${[10, 20, 12, 22, 9, 19, 14][i % 7]}%"></span>
+  <span class="bande b" style="background-image:url(/m/t/tissus/${p.tissu}.webp);--k:${[10, 20, 12, 22, 9, 19, 14][i % 7]}%"></span>
   <span class="nom"><b>${e(p.titre)}</b><small>${e(p.cat)}</small></span></button></li>`;
 
 export const accueil = () => base({
   titre: 'Grâce Fashion, couture sur mesure', desc: 'Entrez dans la maison de couture Grâce Fashion : tenues de dot, robes, ensembles, sacs et fleurs de satin, cousus sur mesure. Une visite immersive en musique.', classe: 'sans-js',
-  tete: `<script>document.documentElement.className='js';</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
+  tete: `<script>document.documentElement.className=/[?&]calme/.test(location.search)?'js':'js attend';</script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ClothingStore', name: 'Grâce Fashion', description: 'Maison de couture : confection de vêtements et d’accessoires, sacs et bracelets, sur mesure.', url: '%ORIGINE%/', image: '%ORIGINE%/partage.jpg' })}</script>`,
   corps: `<a class="saut" href="#creations">Aller aux créations</a>
 <div class="seuil" id="seuil"><div class="ligne-fil" role="progressbar" aria-label="Préparation de la visite" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
 <header class="tete"><a class="logo" href="#seuil-maison" aria-label="Grâce Fashion, retour au début">${marque()}<span>Grâce Fashion</span></a>
@@ -101,14 +101,14 @@ ${etape('seuil-maison', 0, `<h1 id="t-seuil-maison">Grâce Fashion, couture sur 
 ${etape('bleu-royal', 1, `<h2 id="t-bleu-royal">Bleu royal</h2><p>Une tunique bleu profond assortie au pantalon. La broderie dorée descend sur un côté et souligne le poignet.</p>${demander('bleu-royal')}`, img('coupe/bleu-royal', 'Homme portant une tunique bleu roi brodée d’or', 'class="repli" loading="lazy"'))}
 ${etape('sacs', 2, `<h2 id="t-sacs">Anses tressées</h2><p>Vous venez de passer sous les anses. Du rotin, un tressage naturel, et deux imprimés qui se répondent.</p>${demander('anses-tressees', 'Demander un sac')}`, img('coupe/sac-vigne', 'Sac en imprimé bleu à anses rondes en rotin', 'class="repli" loading="lazy"'))}
 ${etape('fleurs', 3, `<h2 id="t-fleurs">Fleurs de satin</h2><p>Plissées, nouées, perlées. Des fleurs et des nœuds de couleur à porter dans les cheveux.</p>${demander('fleurs-de-satin', 'Choisir ma fleur')}`, img('coupe/fleur-corail', 'Fleur de satin corail au cœur de perles dorées', 'class="repli" loading="lazy"'))}
-${etape('defile', 4, `<h2 id="t-defile">Le défilé</h2><p class="passe" aria-live="off"><span data-passe>Les créations viennent à vous.</span></p><a class="lien" href="#creations">Voir toutes les créations</a>`, `<video class="repli" src="/m/film/defile-2.mp4" poster="/m/film/defile-2.webp" muted loop playsinline controls preload="none"></video>`, '330')}
+${etape('defile', 4, `<h2 id="t-defile">Le défilé</h2><p class="passe" aria-live="off"><span data-passe>Les créations viennent à vous.</span></p><a class="lien" href="#creations">Voir toutes les créations</a>`, `<video class="repli" src="/m/film/defile-2.mp4" poster="/m/t/film/defile-2.webp" muted loop playsinline controls preload="none"></video>`, '330')}
 ${etape('creatrice', 5, `<h2 id="t-creatrice">La créatrice</h2><p>À la machine, le mètre autour du cou. Chaque tenue que vous venez de croiser est passée entre ses mains.</p><a class="lien" href="#sur-mesure">Lui confier une tenue</a>`, img('photo/creatrice', 'La créatrice de Grâce Fashion à sa machine à coudre', 'class="repli photo" loading="lazy"'))}
 
 ${etape('nouveautes', 6, `<h2 id="t-nouveautes">Nouveautés</h2><p>Les dernières pièces sorties de l’atelier.</p><a class="lien" href="#creations">Les retrouver au vestiaire</a>`, `<div class="repli tableaux"></div>`).replace('<section ', '<section hidden ')}
 </div>
 <nav class="rail" aria-label="Étapes de la visite"><ol>${[['seuil-maison', 'L’entrée'], ['bleu-royal', 'Bleu royal'], ['sacs', 'Les sacs'], ['fleurs', 'Les fleurs'], ['defile', 'Le défilé'], ['creatrice', 'La créatrice'], ['nouveautes', 'Nouveautés']].map(([id, t], i) => `<li${id === 'nouveautes' ? ' hidden' : ''}><a href="#${id}" data-etape="${i}"><span>${t}</span></a></li>`).join('')}</ol><button type="button" id="auto" aria-pressed="false" aria-label="Visite automatique">${ico.jouer}</button></nav>
 
-<section class="vestiaire" id="creations" aria-labelledby="t-creations"><div class="peigne" aria-hidden="true">${['ikat', 'vigne', 'lettres', 'terre', 'triangles', 'broderie', 'feuillage', 'bogolan', 'lettres', 'ikat', 'vigne', 'terre'].map((t, i) => `<i style="--f:url(/m/tissus/${t}.webp);--l:${[46, 82, 60, 100, 38, 74, 92, 54, 70, 88, 48, 78][i]}%"></i>`).join('')}</div>
+<section class="vestiaire" id="creations" aria-labelledby="t-creations"><div class="peigne" aria-hidden="true">${['ikat', 'vigne', 'lettres', 'terre', 'triangles', 'broderie', 'feuillage', 'bogolan', 'lettres', 'ikat', 'vigne', 'terre'].map((t, i) => `<i style="--f:url(/m/t/tissus/${t}.webp);--l:${[46, 82, 60, 100, 38, 74, 92, 54, 70, 88, 48, 78][i]}%"></i>`).join('')}</div>
   <div class="intro"><h2 id="t-creations">Le vestiaire</h2><p>Chaque pièce est une corde. <span class="souris">Passez dessus</span><span class="doigt">Touchez-la</span>, elle s’ouvre et elle sonne.</p></div>
   <div class="filtres" role="group" aria-label="Filtrer les créations"><button type="button" aria-pressed="true" data-f="">Tout</button>${categories.map((k) => `<button type="button" aria-pressed="false" data-f="${e(k)}">${e(k)}</button>`).join('')}${['Mariage', 'Accessoires'].map((k) => `<button type="button" aria-pressed="false" data-f="${k}" hidden>${k}</button>`).join('')}</div>
   <ul class="lames">${pieces.map(lame).join('')}</ul>

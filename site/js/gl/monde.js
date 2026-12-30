@@ -1,4 +1,4 @@
-import { Scene, PerspectiveCamera, WebGLRenderer, TextureLoader, VideoTexture, RepeatWrapping, LinearMipmapLinearFilter, NoColorSpace, Vector3, Raycaster, Plane, Vector2, LinearSRGBColorSpace } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer, Texture, VideoTexture, RepeatWrapping, LinearMipmapLinearFilter, NoColorSpace, Vector3, Raycaster, Plane, Vector2, LinearSRGBColorSpace } from 'three';
 import { U, px, relief, ss } from './matiere.js';
 import * as O from './objets.js';
 import LETTRES from '../../data/lettres.json';
@@ -10,15 +10,19 @@ export const rangs = (n, haut) => { if (n <= 3) return n ? [n] : []; const r = M
 const T = '/m/tissus/', C = '/m/coupe/', F = '/m/photo/';
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
+export function creerMonde(canvas, { leger, petit, economie, haut, nouveautes = [] }) {
   let r; try { r = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance', stencil: false }); } catch { r = new WebGLRenderer({ canvas, antialias: false, stencil: false }); } // a busy graphics card may refuse the first request
   r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0xe3cdb9, 1);
-  const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260), L = new TextureLoader(), attente = [];
+  const scene = new Scene(), cam = new PerspectiveCamera(42, 1, 0.05, 260); O.alleger(leger);
+  // Pictures arrive a few at a time, in the order of the road; until then a plain sand (or nothing, for a cut-out) stands in.
+  const reduit = (u) => (petit ? u.replace(/^\/m\/(tissus|coupe|photo|film)\//, '/m/t/$1/') : u), file = [], aPoser = [], finis = new Map(); let enVol = 0, lance = false;
+  const vide = (coul) => { const k = document.createElement('canvas'); k.width = k.height = 1; if (coul) { const x = k.getContext('2d'); x.fillStyle = '#e4d0bb'; x.fillRect(0, 0, 1, 1); } return k; }, SABLE = vide(true), RIEN = vide(false);
+  const chercher = (url, essai = 0) => new Promise((ok, non) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => (essai < 2 ? setTimeout(() => chercher(url, essai + 1).then(ok, non), 1500 * (essai + 1)) : non()); i.src = url; });
+  const suite = () => { while (lance && enVol < (petit ? 3 : 6) && file.length) { const f = file.shift(); enVol++; chercher(f.url).then((i) => { f.t.dispose(); f.t.image = i; f.t.needsUpdate = true; aPoser.push(f.t); f.fait?.(); }, () => {}).then(() => { enVol--; f.fin(); suite(); }); } };
   const tex = (url, rep, fait) => {
-    const t = L.load(url, fait || (() => {}), undefined, () => {}); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = leger ? 4 : 8;
-    if (rep) t.wrapS = t.wrapT = RepeatWrapping; return t;
+    const t = new Texture(url.includes('/coupe') ? RIEN : SABLE); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = petit ? 2 : leger ? 4 : 8; t.needsUpdate = true;
+    if (rep) t.wrapS = t.wrapT = RepeatWrapping; finis.set(url, new Promise((fin) => file.push({ url: reduit(url), t, fait, fin }))); suite(); return t;
   };
-  const pret = (urls) => Promise.all(urls.map((u) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; })));
   const tis = Object.fromEntries(['ikat', 'vigne', 'bogolan', 'lettres', 'feuillage', 'broderie', 'terre', 'triangles'].map((n) => [n, tex(T + n + '.webp', true)]));
 
   const R = rangs(nouveautes.length, haut), plus = Math.max(0, R.length - 1) * PAS_RANG;
@@ -55,12 +59,12 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
 
   // --- field of satin flowers ---
   let g = 11; const h = () => ((g = (g * 16807) % 2147483647) / 2147483647), champ = [], vol = [];
-  for (let i = 0; i < (leger ? 90 : 210); i++) {
+  for (let i = 0; i < (leger ? 70 : 210); i++) {
     const z = Z.fleurs + 5.5 - h() * 21, cote = h() < 0.5 ? -1 : 1, x = px(z) + cote * (2.7 + Math.pow(h(), 1.6) * 15), s = 0.20 + h() * 0.38;
     champ.push({ p: new Vector3(x, relief(x, z) + 0.05 + h() * 0.22, z), r: [0.35 + h() * 0.6, h() * 6, h() * 0.5 - 0.25], s, c: O.SATINS[Math.floor(h() * 8)] });
   }
   for (let i = 0; i < (leger ? 16 : 34); i++) { const z = Z.fleurs + 6.5 - h() * 19, x = px(z) + (h() - 0.5) * 9.5; vol.push({ p: new Vector3(x, 0.7 + h() * 3.6, z), r: [h() * 6, h() * 6, h() * 6], s: 0.10 + h() * 0.21, c: O.SATINS[Math.floor(h() * 8)], vol: 0.7 + h() }); }
-  const fl = O.fleurs(champ, O.geoFleur(7, 66)), fv = O.fleurs(vol, O.geoFleur(leger ? 9 : 12, leger ? 66 : 110)); scene.add(fl, fv);
+  const fl = O.fleurs(champ, leger ? O.geoFleur(4, 44) : O.geoFleur(7, 66)), fv = O.fleurs(vol, O.geoFleur(leger ? 6 : 12, leger ? 55 : 110)); scene.add(fl, fv);
   const tb = haut
     ? [['g28', -0.2, 1.65, -3.2, 0.82, [0.33, 0.50, 0.62, 0.35]], ['g27', 1.2, 2.35, -4.6, 0.62, [0.47, 0.62, 0.66, 0.37]], ['g25', -1.5, 2.45, -5.2, 0.60, [0.55, 0.42, 0.85, 0.64]]]
     : [['g28', 1.45, 1.72, -1.4, 0.98, [0.33, 0.50, 0.62, 0.35]], ['g27', 3.35, 2.35, -2.6, 0.78, [0.47, 0.62, 0.66, 0.37]], ['g25', 3.0, 0.92, -0.9, 0.52, [0.55, 0.42, 0.85, 0.64]], ['g26', 5.4, 2.0, -3.8, 0.8, [0.5, 0.5, 0.92, 0.6]]];
@@ -122,7 +126,7 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
     });
     grand.visible = z > -9; grand.monter(e.monte);
     const od = z - ec.z; ec.visible = od > -1 && od < 42; ec.u.uD.value = 1 - Math.pow(1 - ss(25, 18.2, od), 2); ec.u.uO.value = ss(7, 1.8, od);
-    const veut = ec.visible && od < 34; if (veut && !joue) { if (!video.src) video.src = '/m/film/defile-2.mp4'; video.play().catch(() => {}); joue = true; } if (!veut && joue) { video.pause(); joue = false; }
+    const veut = ec.visible && od < 34; if (veut && !joue && !economie) { if (!video.src) video.src = petit ? '/m/t/film/defile-2.mp4' : '/m/film/defile-2.mp4'; video.play().catch(() => {}); joue = true; } if (!veut && joue) { video.pause(); joue = false; }
     // silhouettes walk the runway towards you, one after the other
     const debut = zE + 1.2, course = 16.2, pas = 3.7, av = e.defile * (course + pas * (defile.length - 1) + 1.5); let actif = -1, best = 99;
     defile.forEach((s, i) => {
@@ -149,7 +153,17 @@ export function creerMonde(canvas, { leger, haut, nouveautes = [] }) {
     // needle leads by a few metres; the thread is drawn behind it
     const but = Math.max(total ? -198 - plus : -168, z - e.avance - 0.12 * Math.sin(t * 0.9)); zFil += (but - zFil) * Math.min(1, dt * 5.5);
     const u = fil.tz(zFil); fil.u.uFin.value = u; fil.courbe.getPointAt(u, tmp); fil.courbe.getTangentAt(u, tan); aig.position.copy(tmp).addScaledVector(tan, aig.L); aig.lookAt(tmp); aig.visible = fil.m.visible = e.ouvert > 0.02;
+    if (!chaud) return; if (aPoser.length) r.initTexture(aPoser.shift()); // one picture per frame goes to the graphics card, before it is needed
     r.render(scene, cam);
   }
-  return { r, cam, taille, maj, pret, tis, scene, video, essentiels: [T + 'lettres.webp', T + 'ikat.webp', T + 'triangles.webp', T + 'vigne.webp', T + 'terre.webp', C + 'vert-or.webp'], noms: liste.map((l) => l[0]), masques, attente };
+  // Everything the graphics card has to prepare is prepared before the curtain opens: no pause later on the road.
+  let chaud = false; const essentiels = [C + 'vert-or.webp', T + 'lettres.webp', T + 'ikat.webp', T + 'triangles.webp', T + 'vigne.webp', T + 'terre.webp'], rang = (f) => { const k = essentiels.findIndex((u) => reduit(u) === f.url); return k < 0 ? 99 : k; };
+  file.sort((a, b) => rang(a) - rang(b)); lance = true; suite();
+  function repetition() { // one frame with everything on stage, painted on a single pixel
+    if (chaud) return; const vu = []; scene.traverse((o) => { vu.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    r.setScissor(0, 0, 1, 1); r.setScissorTest(true); r.render(scene, cam); r.setScissorTest(false); for (const [o, v, f] of vu) { o.visible = v; o.frustumCulled = f; } chaud = true;
+  }
+  const prepare = Promise.race([r.compileAsync(scene, cam).catch(() => {}), new Promise((k) => setTimeout(k, 6000))]).then(repetition);
+  const pret = Promise.all([prepare, ...essentiels.map((u) => finis.get(u))]);
+  return { r, cam, taille, maj, pret, tis, scene, video, prepare, noms: liste.map((l) => l[0]), masques };
 }
